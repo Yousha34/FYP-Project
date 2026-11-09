@@ -1,0 +1,15 @@
+{
+  "exp_id": "nab_e385407b_20261101_231456",
+  "dataset_id": "nab",
+  "root": "data\\raw\\NAB",
+  "series": [
+    "artificialWithAnomaly/art_daily_jumpsdown.csv",
+    "realTweets/Twitter_volume_UPS.csv",
+    "realTweets/Twitter_volume_IBM.csv",
+    "realTweets/Twitter_volume_CVS.csv"
+  ],
+  "series_hash": "e385407b",
+  "created": "2026-11-01T23:14:56.060897",
+  "config_sha256": "43f1c53ab4fd8b52e2093cdd0d5d3c3bdd125d76bbdd098a2a38e2dae298ad8a",
+  "frozen_at": "2026-11-05T21:36:45.191430"
+}

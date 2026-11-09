@@ -1,0 +1,12 @@
+{
+  "exp_id": "nab_f5a88aec_20261107_232805",
+  "dataset_id": "nab",
+  "root": "data\\raw\\NAB",
+  "series": [
+    "realAdExchange/exchange-4_cpm_results.csv",
+    "realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv",
+    "realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv"
+  ],
+  "series_hash": "f5a88aec",
+  "created": "2026-11-07T23:28:05.621292"
+}

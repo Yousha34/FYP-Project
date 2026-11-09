@@ -1,0 +1,13 @@
+model,series,n_windows,n_detected,n_alerts,n_true_alerts,n_false_alarms,days,precision,recall,f1,false_alarms_per_day,delay_minutes
+zscore,realAdExchange/exchange-4_cpm_results.csv,1,0,0,0,0,13.708333333333334,,0.0,,0.0,
+zscore,realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv,2,0,0,0,0,2.798611111111111,,0.0,,0.0,
+zscore,realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv,0,0,0,0,0,2.798611111111111,,,,0.0,
+iforest,realAdExchange/exchange-4_cpm_results.csv,1,1,68,26,42,13.708333333333334,0.38235294117647056,1.0,0.5531914893617021,3.0638297872340425,0.0
+iforest,realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv,2,2,18,14,4,2.798611111111111,0.7777777777777778,1.0,0.8750000000000001,1.4292803970223324,515.0
+iforest,realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv,0,0,0,0,0,2.798611111111111,,,,0.0,
+lof,realAdExchange/exchange-4_cpm_results.csv,1,1,21,6,15,13.708333333333334,0.2857142857142857,1.0,0.4444444444444445,1.094224924012158,0.0
+lof,realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv,2,0,0,0,0,2.798611111111111,,0.0,,0.0,
+lof,realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv,0,0,26,0,26,2.798611111111111,0.0,,,9.290322580645162,
+ocsvm,realAdExchange/exchange-4_cpm_results.csv,1,1,14,5,9,13.708333333333334,0.35714285714285715,1.0,0.5263157894736842,0.6565349544072948,1320.0
+ocsvm,realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv,2,2,97,87,10,2.798611111111111,0.8969072164948454,1.0,0.9456521739130436,3.5732009925558312,257.5
+ocsvm,realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv,0,0,10,0,10,2.798611111111111,0.0,,,3.5732009925558312,

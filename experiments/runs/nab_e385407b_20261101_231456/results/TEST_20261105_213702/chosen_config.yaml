@@ -1,0 +1,20 @@
+alerts:
+  cooldown_minutes: 15
+  k: 3
+  n: 5
+iforest:
+  params:
+    n_estimators: 100
+  pct: 99.9
+lof:
+  params:
+    n_neighbors: 10
+  pct: 99.9
+ocsvm:
+  params:
+    nu: 0.02
+  pct: 99.0
+tuned_on: validation only, pooled over this experiment's series
+zscore:
+  params: {}
+  pct: 99.0

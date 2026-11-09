@@ -1,0 +1,17 @@
+# Frozen. Do not edit after any model results are seen.
+# Selection rule (made before any model run): server-type metric (CPU, disk, network,
+# request count, latency, temperature) plus one tweet-volume series with daily pattern;
+# every series has >=1 label window in val or test (60/20/20 time split);
+# pooled over series: 6 val windows, 9 test windows. Chosen by window positions only.
+nab_commit: "ea702d75cc2258d9d7dd35ca8e5e2539d71f3140"
+series:
+  - realAWSCloudwatch/rds_cpu_utilization_cc0c53.csv               # val 1, test 1
+  - realKnownCause/machine_temperature_system_failure.csv          # val 1, test 1
+  - realAWSCloudwatch/ec2_cpu_utilization_24ae8d.csv               # test 2
+  - realAWSCloudwatch/elb_request_count_8c0756.csv                 # test 1
+  - realKnownCause/ec2_request_latency_system_failure.csv          # test 2
+  - realKnownCause/cpu_utilization_asg_misconfiguration.csv        # test 1
+  - realAWSCloudwatch/ec2_cpu_utilization_fe7f93.csv               # val 1
+  - realAWSCloudwatch/ec2_disk_write_bytes_c0d644.csv              # val 1
+  - realAWSCloudwatch/ec2_network_in_5abac7.csv                    # val 1
+  - realTweets/Twitter_volume_KO.csv                               # val 1, test 1 (daily pattern, harder)

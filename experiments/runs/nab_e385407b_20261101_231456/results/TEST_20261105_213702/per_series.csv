@@ -1,0 +1,17 @@
+model,series,n_windows,n_detected,n_alerts,n_true_alerts,n_false_alarms,days,precision,recall,f1,false_alarms_per_day,delay_minutes
+zscore,artificialWithAnomaly/art_daily_jumpsdown.csv,0,0,29,0,29,2.798611111111111,0.0,,,10.36228287841191,
+zscore,realTweets/Twitter_volume_UPS.csv,0,0,8,0,8,11.01736111111111,0.0,,,0.7261266939804601,
+zscore,realTweets/Twitter_volume_IBM.csv,1,1,3,2,1,11.034722222222221,0.6666666666666666,1.0,0.8,0.09062303335431089,1990.0
+zscore,realTweets/Twitter_volume_CVS.csv,1,0,0,0,0,11.006944444444445,,0.0,,0.0,
+iforest,artificialWithAnomaly/art_daily_jumpsdown.csv,0,0,26,0,26,2.798611111111111,0.0,,,9.290322580645162,
+iforest,realTweets/Twitter_volume_UPS.csv,0,0,0,0,0,11.01736111111111,,,,0.0,
+iforest,realTweets/Twitter_volume_IBM.csv,1,1,19,14,5,11.034722222222221,0.7368421052631579,1.0,0.8484848484848484,0.45311516677155445,1985.0
+iforest,realTweets/Twitter_volume_CVS.csv,1,1,4,4,0,11.006944444444445,1.0,1.0,1.0,0.0,900.0
+lof,artificialWithAnomaly/art_daily_jumpsdown.csv,0,0,0,0,0,2.798611111111111,,,,0.0,
+lof,realTweets/Twitter_volume_UPS.csv,0,0,1,0,1,11.01736111111111,0.0,,,0.09076583674755752,
+lof,realTweets/Twitter_volume_IBM.csv,1,1,192,125,67,11.034722222222221,0.6510416666666666,1.0,0.7886435331230284,6.07174323473883,1990.0
+lof,realTweets/Twitter_volume_CVS.csv,1,0,0,0,0,11.006944444444445,,0.0,,0.0,
+ocsvm,artificialWithAnomaly/art_daily_jumpsdown.csv,0,0,0,0,0,2.798611111111111,,,,0.0,
+ocsvm,realTweets/Twitter_volume_UPS.csv,0,0,18,0,18,11.01736111111111,0.0,,,1.6337850614560354,
+ocsvm,realTweets/Twitter_volume_IBM.csv,1,1,196,136,60,11.034722222222221,0.6938775510204082,1.0,0.819277108433735,5.437382001258654,1460.0
+ocsvm,realTweets/Twitter_volume_CVS.csv,1,1,98,72,26,11.006944444444445,0.7346938775510204,1.0,0.8470588235294119,2.362145110410095,895.0
