@@ -38,14 +38,27 @@ def drop_anomaly_rows(df: pd.DataFrame, windows: list[Window]) -> pd.DataFrame:
     return out
 
 
+def split_windows(
+    windows: list[Window], part: pd.DataFrame
+) -> tuple[list[Window], list[Window]]:
+    """(inside, boundary). inside = windows fully inside `part` (used for evaluation).
+    boundary = windows that overlap `part` but cross its edge (excluded, logged).
+    Empty part -> ([], [])."""
+    if part.empty:
+        return [], []
+    start, end = part.index[0], part.index[-1]
+    inside = [(s, e) for s, e in windows if s >= start and e <= end]
+    boundary = [(s, e) for s, e in windows
+                if s <= end and e >= start and not (s >= start and e <= end)]
+    if boundary:
+        log.warning("%d window(s) cross a split boundary and are excluded", len(boundary))
+    return inside, boundary
+
+
 def windows_in_part(
     windows: list[Window], part: pd.DataFrame
 ) -> tuple[list[Window], int]:
     """Design decision 4: windows fully inside `part` are used for evaluation.
     Windows that overlap `part` but cross its edge are excluded and counted (and logged)."""
-    start, end = part.index[0], part.index[-1]
-    inside = [(s, e) for s, e in windows if s >= start and e <= end]
-    n_boundary = sum(1 for s, e in windows if s <= end and e >= start) - len(inside)
-    if n_boundary:
-        log.warning("%d window(s) cross a split boundary and are excluded", n_boundary)
-    return inside, n_boundary
+    inside, boundary = split_windows(windows, part)
+    return inside, len(boundary)

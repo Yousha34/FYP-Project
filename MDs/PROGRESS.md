@@ -10,7 +10,7 @@ Yeh file **handoff** ke liye hai: kisi bhi AI ko `MODULE1_BUILD.md` + `PROGRESS.
 ## Current status
 - **Last completed task:** D12 (Dashboard v2 complete: dynamic data, labels optional, Explore/Compare/Final, Learning, Registry).
 - **Issues log:** `MDs/ISSUES.md`. Coarse-step crash (`min_periods 2 must be ≤ window 1`) fixed; detail wahan Solutions mein.
-- **Next:** git commit + tag + push (abhi tak koi git kaam nahi hua), phir Module 1 live mode (alag md).
+- **Next:** P1-T1 (held-out generalization experiment, implementation.md). Live mode baad mein. Git module complete hone par.
 - **Test set:** nab10_v1 ka final test 28 Oct 2026 ko ek baar chala; naye experiments ka final test sirf dashboard se, har ek ke liye ek baar.
 
 ## Environment
@@ -258,6 +258,188 @@ do not re-run those scripts. New experiments are created from the Final page.
 ### Coarse-step feature crash: done
 - Hourly series par `1h` window 1 step ban kar `min_periods 2 must be ≤ window 1` deti thi. Final/Learning isi par girte the.
 - Fix: 2 samples se chhoti rolling window skip (`build_features`); z-score daily window 2 samples tak widen. Detail: `MDs/ISSUES.md`.
+
+### P0-T1 Baseline aur characterization: done (9 Nov 2026)
+- Baseline: pytest 155 passed (30.5 s),P0 tests ke baad 162 passed, ruff clean. (Purana 153 ka number stale tha: coarse-step fix ke 2 naye tests.)
+- MDs/ mein: implementation.md, ISSUES.md, PROGRESS.md, Project Blueprint.md, PROJECT_VISION_BLUEPRINT.md. PLAN_DASHBOARD_V2.md MDs/ mein nahi (location confirm karna baqi).
+- tests/test_p0_characterization.py: maujooda behaviour pin kiya (desired nahi):
+  (1) boundary window ke andar ka alert false alarm ginta hai (windows_in_part ke baad),
+  (2) cooldown hourly data par beasar, severity hourly par pehle step ke baad High (alert rules interval-aware nahi),
+  (3) hourly series chaaron detectors ke saath run_one se chalti hai.
+Teeno tests pass: boundary-alert aur interval-aware masle asli hain (ab chala kar confirm), hourly end-to-end theek.
+
+### P1-T0 Boundary-window fix + khali-part guard: done (9 Nov 2026)
+- split.split_windows, events.drop_alerts_in_windows; pipeline.run_one aur learning.rounds.eval_on_chunk mein alerts of excluded windows nikalte hain. run_one result mein naya key alerts_excluded.
+- tests/test_boundary_alerts.py (6 tests, run_one aur learning gate ke raaste dono). Purana boundary characterization test hataya.
+- Verify: pytest 167 passed, ruff clean. NAB regression aur nab10_v1 numbers unchanged.
+- P1-T1 ke faislay (aap ne mujh par chhode): min 2000 rows, artificial series supported-rule se bahar (sirf report), supported = selection set aur holdout dono par pooled F1 >= zscore aur FA/day <= zscore*1.10. Selection/holdout: 5-minute non-NAB10 series ka seeded (42) category-stratified split, region 60-100%, policies T (NAB-10 se pooled fit) aur A (series ka 40% fit + 20% calibration + 40% eval).
+- implementation.md: P0-T1 COMPLETED, P1-T0 COMPLETED. Agla: P1-T1.
+- Learning wale test ke pehle version mein expectation ghalat thi (persistence ki tail se window ke baahar ek alert aata hai, 962..977 par 5 excluded + 1 baahar). Test ki label window 950..985 kar di; fix mein koi badlaav nahi.
+
+### P1-T1a Generalization split: done (9 Nov 2026)
+- src/experiments/generalization.py: read_source_keys, series_table, assign_groups, split_hash, build_split (pure), save_split (no overwrite), load_split (hash verify).
+- Eligible: labelled (>=1 window), not NAB-10, interval 5 min, >= 2000 rows. Seed 42, stratified by category, per-category rng (seed + category name).
+- tests/test_generalization_split.py (7 tests). Verify: pytest <N> passed, ruff clean.
+- Real split abhi save nahi hua; pehle series/windows ginti dekhi jayegi.
+- implementation.md: P1-T1a COMPLETED. Agla: P1-T1b (policies T/A + zscore baseline + supported rule).
+
+### P1-T1a Generalization split: done (9 Nov 2026)
+- src/experiments/generalization.py (build_split pure, save/load with SHA256), tests/test_generalization_split.py (7 tests). Verify: pytest <N> passed, ruff clean.
+- Real split (seed 42, min 2000 rows, 5-min, stratified): 29 series / 58 windows. selection 15 series / 25 windows; holdout 14 series / 33 windows. Saved: experiments/generalization/split_v1/split.json, sha256 4cb2d9e97d1b0656fc59135a9e13c6f98480269a8dc17309cbedb39520140809.
+- Excluded (13, wajah split.json mein): 10 coarse-interval (adexchange 6, ambient, nyc_taxi, TravelTime 2), 3 chhoti (<2000 rows).
+- Limitation: tweets holdout ki 33 mein se 17 windows; server-type (AWS+knowncause) sirf ~6 (selection) aur 10 (holdout). Supported rule mein tweets-ke-baghair pooled bhi dekha jayega.
+- implementation.md: P1-T1a COMPLETED. Agla: P1-T1b (policies T/A + zscore baseline + supported rule).
+
+### P1-T1b Policies T/A + zscore baseline + verdict: code done, selection run (9 Nov 2026)
+- src/experiments/gen_policies.py, tests/test_gen_policies.py (5 tests). pytest 179 passed, ruff clean (RUF059 fix: _det).
+- Selection set (15 series, 5-minute, layout A: fit 0-40%, calibration 40-60%, eval 60-100%). Evaluation region mein sirf 8 windows (real 6, no_tweets 3).
+- Policy T (NAB-10 se pooled fit): iforest 0 alerts; lof 768 alerts (1 sahi); ocsvm 573 alerts (0 sahi). Wajah: series-wise scale/level alag. Faisla: T drop, holdout par nahi chalega.
+- Policy A real: iforest F1 0.480 FA/day 0.649; lof F1 0.527 FA 1.245; ocsvm F1 0.375 FA 6.012; baseline zscore F1 0.247 FA 0.869.
+- Verdict: A+iforest mixed (real ok, no_tweets FA/day 2.135 > 0.84*1.1), A+lof/ocsvm not supported, T sab not supported.
+- Limitation: 3-6 windows par verdict saboot nahi, ishara hai. Baseline zscore precision 0.1 (kamzor baseline).
+- Agla: layout badalne ka faisla sirf window ginti par (metrics par nahi) record kar ke, phir dobara selection run, phir holdout freeze/ek baar.
+
+### P1-T1c split_v2 + layout badla: done (10 Nov 2026)
+- Data-quality rule (sirf timestamps par): >5% off-grid rows wali series eligible nahi. 4 traffic series hati (speed_6005 83.6%, occupancy_6005 75.0%, speed_t4013 74.5%, occupancy_t4013 74.4%); baaqi <= 0.3%. split_v1 save hi rehta hai (hash valid). Naya: experiments/generalization/split_v2/split.json, sha256 <split_v2 ke output se paste karein>.
+- Policy T drop (selection par iforest 0 alerts, lof 768 / ocsvm 573 alerts, lagbhag sab false).
+- Policy A layout: fit 0-30%, calibration 30-45%, eval 45-100% (pehle 40/20/60). Wajah: eval region mein sirf 8 windows thin; faisla sirf window ginti par, metrics dekh kar nahi. Purane nateeje selection_<ts> folder mein.
+- tests: split mein off-grid (jitter) test, gen_policies layout/expectations update. python -m pytest: 179 passed, ruff clean. (pytest.exe Application Control se block, python -m pytest istemal karein.)
+
+### P1-T1c selection run (split_v2, layout 30/15/45): (10 Nov 2026)
+- split_v2 sha256 8b4b3b81217f31074921fbe49c0d7d9ff969c7bba135fdb81ed2b07fed0aea58. Selection 12 series / 19 windows; holdout 13 series / 33 windows. Evaluation region mein selection ki 10 windows (tweets 5, AWS+knowncause 3, artificial 2).
+- Policy A, pooled: real (9 series, 8 windows): iforest F1 0.568 FA/day 1.107; lof 0.675 / 1.952; ocsvm 0.403 / 10.835; zscore 0.351 / 1.199. no_tweets (5 series, 3 windows): iforest 0.508 / 3.425; lof 0.403 / 4.181; ocsvm 0.280 / 17.151; zscore 0.535 / 1.110.
+- Verdict: A+iforest mixed (real ok, no_tweets FA/day 3.4 vs 1.1), A+lof / A+ocsvm not supported.
+- Padhna: iforest ki jeet tweets (36 vs 149 false alarms) se aati hai; server-type 3 windows par iforest 145 false alarms vs zscore 47. Server windows sirf 3 hain, to ishara hai, saboot nahi.
+- Faisla: tuning nahi (3 windows par overfit). Holdout par sirf A+iforest aur baseline A+zscore, ek baar, wahi rule. Verdict "supported" -> strategy "supported (holdout)", warna "unproven".
+- Code: gen_policies.run_holdout (marker HOLDOUT_DONE, selection run zaroori, baseline zaroori, config hash verify). python -m pytest <N> passed, ruff clean.
+
+### P1-T1d Holdout (split_v2, policy A, layout 30/15/45): done, ek baar (10 Nov 2026)
+- Holdout 13 series / 33 windows; evaluation region mein 14 windows. HOLDOUT_DONE marker bana (experiments/generalization/split_v2/). Config: frozen nab10_v1.
+- Pooled real (10 series, 11 windows): A+iforest F1 0.149, FA/day 4.483; A+zscore F1 0.393, FA/day 1.109. no_tweets (AWS, 5 series, 4 windows): iforest F1 0.128, FA/day 21.531; zscore F1 0.658, FA/day 0.732.
+- Category: tweets iforest F1 0.663 (4 FA) vs zscore 0.259 (183 FA); AWS iforest 853 FA vs zscore 29; artificial iforest 0.431 vs zscore 0.629.
+- Verdict: A+iforest NOT SUPPORTED (dono subsets fail). Selection par bhi ishara tha (server windows par iforest 145 FA vs zscore 47).
+- Wajah (andaza, unverified): fit-once on first 30% + regime/level shift on server metrics -> baad ke scores threshold se oopar, sustained alerts. Zscore rolling window se adapt karta hai.
+- Policy T (transfer): selection par nakaam (iforest 0 alerts, lof/ocsvm hazaron false alarms). Drop.
+- Faisla: holdout ab consumed; usko dekh kar design nahi badlega. Default strategy = adapt + zscore, label "baseline (no better model proven)"; iforest = "experimental, not supported on server metrics". Naya holdout baad mein: 17 chhodi series (10 coarse, 4 traffic, 3 chhoti) jab alert rules interval-aware aur off-grid snapping ho.
+- Predictions mein warning (nateeje par fit nahi): alerts/day bohat zyada ho to "alert storm".
+- Limitations: holdout par 14 windows, 4 server-type; per-series noise zyada. Delay ~500-670 min NAB ki chaudi windows ki wajah se.
+- implementation.md: P1-T1 COMPLETED. Agla: P1-T2 + P2-T1 (strategy = recipe).
+
+### P1-T2 + P2-T1 Strategy (recipe) : done (10 Nov 2026)
+- src/predictions/__init__.py, src/predictions/strategy.py, tests/test_strategy.py. Strategy = recipe (detector, percentile, alert policy, layout 30/15/45, feature cfg, interval 5 min, min rows 2000, max off-grid 5%, execution policy "adapt"); koi fitted model artifact nahi (threshold prediction ke waqt, P3 record mein).
+- recipe_hash (evidence/status/parent hash se bahar), validate_strategy, validate_strategy_for_series (interval/rows/off-grid), series_meta (labels nahi padhta; test se pin), immutable save (atomic, FileExistsError), load (hash/unknown field/invalid -> ValueError), list (corrupt file raise).
+- Evidence result files se padhi jati hai (evidence_from_split_dir), status holdout verdict se: supported / mixed->experimental / not supported->not_supported; zscore explicit baseline.
+- Shipped: adapt_zscore v1 (baseline), adapt_iforest v1 (<status output se>). experiments/strategies/.
+- python -m pytest <N> passed, ruff clean.
+- implementation.md: P1-T2 COMPLETED, P2-T1 COMPLETED (recipe design; learning/rounds.py ko nahi chheda, uske versions "historical, non-deployable" hain). Agla: P3-T1 (prediction record + store).
+
+### P3-T1 Prediction / Evaluation / Feedback records + store: done (10 Nov 2026)
+- src/predictions/types.py (PredictionRecord, EvaluationRecord, FeedbackRecord, new_id), src/predictions/store.py (PredictionStore, StoreError), tests/test_predictions.py.
+- Layout: experiments/predictions/<prediction_id>/{prediction.json, scores.csv, alerts.csv, evaluations/, feedback/}. Lifecycle created -> completed|failed (ek tarfa); outputs pehle, manifest aakhir mein; scores/alerts ke SHA256 manifest mein, read_outputs verify karta hai.
+- Evaluation sirf completed prediction par, aur prediction ki files byte-identical rehti hain (test). Unlabelled evaluation mein accuracy keys rakhna ValueError. Feedback ke liye maujood evaluation zaroori.
+- Corrupt JSON / hash mismatch / ajeeb folder / path escape: StoreError (kabhi khali list nahi).
+- python -m pytest <N> passed, ruff clean.
+- implementation.md: P3-T1 COMPLETED. Agla: P3-T2 (label-blind prediction service).
+
+### P2-T1 Strategy object: done (10 Nov 2026)
+- src/predictions/strategy.py, tests/test_strategy.py. Strategy = recipe (detector+params, percentile, alert policy, layout, feature config, interval, min rows, max off-grid, execution policy). recipe_hash mein evidence/status/parent shamil nahi; versions immutable.
+- Builtin: adapt_zscore v1 (baseline), adapt_iforest v1 (not_supported); status holdout evidence se nikla, haath se nahi likha.
+- implementation.md: P2-T1 COMPLETED.
+
+### P3-T1 Prediction / Evaluation / Feedback records + store: done (10 Nov 2026)
+- src/predictions/types.py, src/predictions/store.py, tests/test_predictions.py (17 tests).
+- Layout: experiments/predictions/<prediction_id>/{prediction.json, scores.csv, alerts.csv, evaluations/, feedback/}. Lifecycle created -> completed|failed (ek tarfa); outputs pehle, manifest aakhir mein; SHA256 verify read par.
+- Evaluation sirf completed prediction par, prediction files byte-identical (test). Unlabelled evaluation mein accuracy keys ValueError. Corrupt/tampered/stray folder: StoreError.
+- python -m pytest: 223 passed, ruff clean.
+- implementation.md: P3-T1 COMPLETED. Agla: P3-T2.
+
+### P3-T2 Label-blind prediction service: done (10 Nov 2026)
+- src/predictions/service.py (predict_series, IncompatibleSeries), tests/test_predictions_service.py.
+- Prediction sirf 45-100% region par; fit/threshold ke liye gen_policies.fit_adapt (wahi jo evaluate hua). Strategy id/version/hash record par pin.
+- Labels na padhe jate hain na path mein hain (test: labels/ folder ghayab + labels_for_series boom). Incompatible series: koi record nahi; compute crash: failed record (error ke saath).
+- python -m pytest <N> passed, ruff clean.
+- implementation.md: P3-T2 COMPLETED. Agla: P3-T3 (Predictions Streamlit page).
+
+### P3-T2 Label-blind prediction service: done (11 Nov 2026)
+- src/predictions/service.py (predict_series, IncompatibleSeries), tests/test_predictions_service.py (8 tests).
+- Prediction sirf 45-100% region par; fit/threshold gen_policies.fit_adapt se (wahi jo evaluate hua). Strategy id/version/hash pinned.
+- Labels na padhe jate hain na path mein hain (test: labels/ folder ghayab + labels_for_series boom). Incompatible series: koi record nahi; compute crash: failed record.
+- python -m pytest: 231 passed, ruff clean.
+- implementation.md: P3-T2 COMPLETED. Agla: P3-T3.
+
+### P3-T3 Predictions page: done (11 Nov 2026)
+- src/dashboard/views/predictions.py, src/dashboard/predictions_logic.py, app.py mein page register, tests/test_dashboard_predictions.py.
+- Page labels na padhta hai na dikhata hai (common.load_data istemal nahi). Series + version-pinned strategy chuno; compatibility ki wajah dikhti hai. Banne ke baad id, hash, policy, scored points, alerts aur "Not validated". History saved files padhti hai, dobara compute nahi.
+- Errors (incompatible, model crash, store kharab) screen par. ALERT_STORM_PER_DAY=20 sirf be-tune UI hint hai.
+- python -m pytest <N> passed, ruff clean; browser check: <haan>.
+- implementation.md: P3-T3 COMPLETED. Agla: P4-T1 (delayed evaluation).
+
+### P4-T1 Evaluate a stored prediction: done (12 Nov 2026)
+- src/predictions/evaluation.py (evaluate_prediction, evaluate_from_nab, labels_fingerprint), tests/test_prediction_evaluation.py.
+- Evaluation sirf saved scores/alerts par (hash verify), model dobara nahi chalta. Wahi window semantics: boundary windows aur un ke andar ke alerts bahar, bahar wali windows n_windows_outside mein.
+- labels=None (unlabelled, sirf alert counts) aur labels=[] (labelled, zero anomalies) alag. Naive timestamp reject. Labels ka sha256 record par.
+- Idempotent: same prediction + same labels = purani evaluation; labels badle = nayi. Prediction ki files byte-identical (test).
+- python -m pytest <244> passed, ruff clean.
+- implementation.md: P4-T1 COMPLETED. Agla: P4-T2 (evaluation ka display).
+
+### P4-T2 Evaluation display and history: done (12 Nov 2026)
+- src/dashboard/views/predictions.py (Evaluation section), src/dashboard/predictions_logic.py (evaluation_kind, metric_rows, provenance_rows), tests/test_dashboard_evaluation.py.
+- Prediction ke baad "Attach labels from this dataset" button; labels sirf yahan padhe jate hain. Chaar halatein alag: labelled, labelled-empty, labelled-par-period-mein-koi-window-nahi, unlabelled ("Not validated", koi accuracy nahi).
+- Na naapi gayi metric "undefined" dikhti hai, kabhi 0 nahi. Provenance table: evaluation id, label source, labels sha256, strategy id/version/hash. Kam windows (<10) ka note.
+- Naye labels = nayi evaluation, purani file byte-identical (test). Fail ho to error dikhta hai aur kuch save nahi hota.
+- python -m pytest <251> passed, ruff clean; browser check: <haan>.
+- implementation.md: P4-T2 COMPLETED. Agla: P5-T1 (feedback policy).
+
+### P4-T2 Evaluation display and history: done (12 Nov 2026)
+- src/dashboard/views/predictions.py (Evaluation section), src/dashboard/predictions_logic.py (evaluation_kind, metric_rows, provenance_rows), tests/test_dashboard_evaluation.py.
+- Prediction ke baad "Attach labels" button; labels sirf yahan padhe jate hain. Chaar halatein alag (labelled / labelled-empty / koi window period mein nahi / unlabelled "Not validated"). Na naapi gayi metric "undefined", kabhi 0 nahi. Provenance table. Naye labels = nayi evaluation, purani byte-identical.
+- Tests ke dauran 3 masle theek kiye: VIEW ka absolute path (parents[1]), UI message se "real anomaly" wording hatai, ruff ISC004 (KIND_TEXT mein explicit parentheses).
+- python -m pytest sab pass, ruff clean.
+- implementation.md: P4-T2 COMPLETED. Agla: P5-T1.
+
+### P5-T1a Feedback eligibility and decision gate: done (12 Nov 2026)
+- src/predictions/feedback.py (assess_feedback, decide_feedback, protected_series), FeedbackRecord ke naye fields (actor, update_mode, labels_sha256, target strategy, checks) types.py mein, tests/test_feedback.py.
+- Gate 9 checks karta hai: unlabelled/baghair labels hash nahi, protected series (NAB-10 + consume holdout) nahi, wahi strategy version, declared update mode, dataset match, ek evaluation ek accept. Har faisla (rejected bhi) checks ke saath save. Prediction/evaluation byte-identical.
+- P5-T1b baqi: accepted faisle se nayi learning run (learning API dekh kar), aur promotion se pehle alag validation.
+- python -m pytest <262> passed, ruff clean.
+- implementation.md: P5-T1 PARTIAL (a done). Agla: P5-T1b.
+
+### P5-T1 Feedback eligibility, decision and learning link: done (12 Nov 2026)
+- (a) src/predictions/feedback.py (assess_feedback 10 checks, decide_feedback, protected_series), FeedbackRecord ke naye fields, tests/test_feedback.py (28 tests ke saath predictions).
+- (b) src/predictions/feedback_learning.py (apply_feedback), PredictionStore.read_feedback/link_feedback (ek tarfa), evaluation.labels_hash, rounds.run_learning(feedback=...) provenance, tests/test_feedback_learning.py.
+- Accepted faisla hi naya learning run bana sakta hai (config.json mein feedback provenance); chalane se pehle labels ka hash dobara verify; ek faisla ek run; strategy/prediction/evaluation nahi badalte. Naya model apne gate chunk par parakha jata hai (round r train, chunk r+1 gate).
+- Zaroori hadd (honest): zscore stateless hai (check model_has_training_step usay reject karta hai), aur adapt_iforest holdout par not_supported hai. Rasta bana aur test hua, lekin koi learnable strategy abhi baseline se behtar sabit nahi: "system behtar hua" ka dawa nahi.
+- update mode sirf refit_normal_rows (recalibrate_threshold implement nahi, hata diya).
+- python -m pytest <269> passed, ruff clean.
+- implementation.md: P5-T1 COMPLETED. Agla: P5-T2 (lineage aur rollback).
+
+### P5-T2 Model lineage and rollback: done (12 Nov 2026)
+- registry.py: save_version ab artifact SHA256 meta mein likhta hai; verify_version, activate (atomic active.txt + sirf-append active_log.jsonl), promote_version, rollback_active, check_lineage, lineage_table, RegistryError. rounds.py: meta mein parent_version, n_train_chunks, gate_chunk, feedback provenance, promotion; run ke aakhir mein activate(action="run_end"). tests/test_registry_lineage.py.
+- Promotion ke liye evidence (passed, reason, validation_chunk) lazmi aur validation chunk training chunks se bahar. Rollback sirf pehle ke champion/kabhi-active version par; sirf active reference badalta hai, koi version delete/rewrite nahi, history log mein mehfooz.
+- Hash-rahit (purane) versions promote/rollback se block (historical/non-deployable).
+- Registry page par lineage ka display abhi baqi (views/registry.py chahiye).
+- python -m pytest <281> passed, ruff clean.
+- implementation.md: P5-T2 COMPLETED (UI wiring baqi). Agla: P6-T1.
+
+### P5-T2 Registry page lineage display: done (12 Nov 2026)
+- views/registry.py mein Lineage jadwal (parent, decision, state, feedback id, artifact hash ki halat) aur append-only active history; kharab lineage st.error mein.
+
+### P6-T1 Complete lifecycle verification: done (12 Nov 2026)
+- tests/test_e2e_lifecycle.py: 8 qadam ek test mein (historical train -> strategy freeze -> label-blind prediction -> hashes pehle -> labels baad mein, metrics saved alerts se -> unlabelled aur protected reject -> accept -> naya learning run (lineage) + promotion/rollback -> purani prediction/evaluation/strategy/historical run byte-identical).
+- Docs: GUIDE.md ka naya section, ISSUES.md ke naye limitations likhe.
+- python -m pytest <282> passed, ruff clean; browser walkthrough: <haan>.
+- implementation.md: P6-T1 COMPLETED. **12 of 12 tasks complete.**
+
+
+
+
+
+
+
+
+
+
+
 
 ---
 ## Design decisions

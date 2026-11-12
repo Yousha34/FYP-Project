@@ -8,18 +8,23 @@ import numpy as np
 import pandas as pd
 
 from src.datasets.labels import labels_for_series
-from src.evaluation.events import alert_summary, evaluate_events, pool_events
+from src.evaluation.events import (
+    alert_summary,
+    drop_alerts_in_windows,
+    evaluate_events,
+    pool_events,
+)
 from src.experiments.runs import series_set_hash
 from src.features.build import build_features
-from src.learning.registry import jsonable, save_version, write_active
+from src.learning.registry import activate, jsonable, save_version
 from src.loaders.nab_loader import load_series
 from src.pipeline import DETECTORS
 from src.preprocessing.clean import regularize
 from src.preprocessing.split import (
     drop_anomaly_rows,
     normal_mask,
+    split_windows,
     time_split,
-    windows_in_part,
 )
 from src.scoring.alerts import build_alerts
 from src.scoring.threshold import calibrate_threshold
@@ -152,7 +157,9 @@ def eval_on_chunk(det, sd: dict, cal_i: int, eval_i: int, pct: float, alerts: di
     start, end = ev_df.index[0], ev_df.index[-1]
     n_boundary = 0
     if sd["labelled"]:
-        inside, n_boundary = windows_in_part(sd["windows"], ev_df)
+        inside, boundary = split_windows(sd["windows"], ev_df)
+        n_boundary = len(boundary)
+        al, _ = drop_alerts_in_windows(al, boundary)
         m = evaluate_events(inside, al["time"], start, end)
     else:
         m = alert_summary(al["time"], scores, thr, start, end)
@@ -186,7 +193,7 @@ def _report_cols(results: list[dict]) -> dict:
 def run_learning(
     root: str | Path, keys: list[str], model: str, params: dict, pct: float,
     alerts: dict | None = None, dataset_id: str = "nab", base: str | Path = LEARN_BASE,
-    progress=None,
+    progress=None, feedback: dict | None = None,
 ) -> dict:
     """Rolling rounds on the first 80% of each series (test part never touched).
 
@@ -211,6 +218,8 @@ def run_learning(
     config = {"run_id": run_id, "dataset_id": dataset_id, "root": str(root), "series": keys,
               "model": model, "params": params, "pct": pct, "alerts": alerts,
               "n_chunks": N_CHUNKS, "n_rounds": N_ROUNDS, "created": datetime.now().isoformat()}
+    if feedback:
+        config["feedback"] = feedback
     (run_dir / "config.json").write_text(json.dumps(jsonable(config), indent=2), encoding="utf-8")
 
     rows, rounds = [], []
@@ -241,12 +250,17 @@ def run_learning(
                 accepted, reason = gate_decision(unl_c, unl_n, labelled=False)
             decision = "accepted" if accepted else "rejected"
 
+        parent_version = champ_version or None  # the champion this version competed against
         if accepted:
             champions, champ_version = chall, r
         save_version(run_dir, r, chall, {
             "version": r, "round": r, "model": model, "params": params, "pct": pct,
             "trained_on_chunks": f"C1-C{r}", "n_train_rows": n_rows, "decision": decision,
-            "reason": reason, "became_champion": accepted, "series": keys})
+            "reason": reason, "became_champion": accepted, "series": keys,
+            "parent_version": parent_version, "n_train_chunks": r,
+            "gate_chunk": None if r == 1 else gate_i + 1,  # 1-based: C{gate_i + 1}
+            "feedback": feedback,
+            "promotion": {"rule": "gate_decision", "decision": decision, "reason": reason}})
 
         report = {k: eval_on_chunk(champions[k], series[k], gate_i, rep_i, pct, alerts)
                   for k in keys}
@@ -272,7 +286,7 @@ def run_learning(
                        "champion_version": champ_version, "report": {
                            k: v["metrics"] for k, v in report.items()}})
 
-    write_active(run_dir, champ_version)
+    activate(run_dir, champ_version, action="run_end", reason="final champion of the run")
     history = pd.DataFrame(rows, columns=HISTORY_COLUMNS)
     history.to_csv(run_dir / "history.csv", index=False)
     chunks = {k: [[str(chunk_df(sd, i).index[0]), str(chunk_df(sd, i).index[-1])]

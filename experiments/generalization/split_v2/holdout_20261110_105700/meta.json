@@ -1,0 +1,45 @@
+{
+  "split_sha256": "8b4b3b81217f31074921fbe49c0d7d9ff969c7bba135fdb81ed2b07fed0aea58",
+  "config": {
+    "alerts": {
+      "cooldown_minutes": 15,
+      "k": 3,
+      "n": 5
+    },
+    "iforest": {
+      "params": {
+        "n_estimators": 400
+      },
+      "pct": 99.9
+    },
+    "lof": {
+      "params": {
+        "n_neighbors": 40
+      },
+      "pct": 99.9
+    },
+    "ocsvm": {
+      "params": {
+        "nu": 0.01
+      },
+      "pct": 97.0
+    },
+    "tuned_on": "validation only, pooled over selected_series.yaml",
+    "zscore": {
+      "params": {},
+      "pct": 97.0
+    }
+  },
+  "models": [
+    "zscore",
+    "iforest"
+  ],
+  "policies": [
+    "A"
+  ],
+  "layout": {
+    "fit": 0.3,
+    "cal": 0.15,
+    "eval_from": 0.45
+  }
+}

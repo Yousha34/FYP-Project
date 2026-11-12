@@ -171,3 +171,16 @@ def false_alarm_list(
     """Only the alerts outside every window (these are the false alarms)."""
     out = classify_alerts(windows, alerts, period_start, period_end)
     return out[out["kind"] == "false"].reset_index(drop=True)
+
+
+def drop_alerts_in_windows(alerts: pd.DataFrame, windows: list[Window]):
+    """(kept, dropped). Alerts whose time lies inside any of `windows` (ends inclusive).
+    Used for windows excluded from evaluation (they crossed a split edge): an alert inside an
+    excluded window is neither a true alert nor a false alarm, so it is left out of the metrics."""
+    if alerts.empty or not windows:
+        return alerts.reset_index(drop=True), alerts.iloc[0:0].reset_index(drop=True)
+    t = pd.DatetimeIndex(alerts["time"])
+    hit = np.zeros(len(t), dtype=bool)
+    for start, end in windows:
+        hit |= np.asarray((t >= start) & (t <= end))
+    return alerts[~hit].reset_index(drop=True), alerts[hit].reset_index(drop=True)

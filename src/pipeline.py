@@ -6,7 +6,7 @@ from pathlib import Path
 import pandas as pd
 
 from src.datasets.labels import labels_for_series
-from src.evaluation.events import alert_summary, evaluate_events
+from src.evaluation.events import alert_summary, drop_alerts_in_windows, evaluate_events
 from src.features.build import build_features
 from src.loaders.nab_loader import load_series
 from src.models.iforest import IForestDetector
@@ -17,8 +17,8 @@ from src.preprocessing.clean import regularize
 from src.preprocessing.split import (
     drop_anomaly_rows,
     normal_mask,
+    split_windows,
     time_split,
-    windows_in_part,
 )
 from src.scoring.alerts import DEFAULT_COOLDOWN, build_alerts
 from src.scoring.threshold import calibrate_threshold
@@ -92,7 +92,9 @@ def run_one(
     part_df = val_df if eval_on == "val" else test_df
     scores = val_scores if eval_on == "val" else score_part(test_df)
     alerts = build_alerts(scores, thr, k, n, cool)
-    inside, n_boundary = windows_in_part(windows, part_df)
+    inside, boundary = split_windows(windows, part_df)
+    # alerts inside windows that were excluded (crossed a split edge) are not evaluated
+    alerts, alerts_excluded = drop_alerts_in_windows(alerts, boundary)
     start, end = part_df.index[0], part_df.index[-1]
     if labelled:
         metrics = evaluate_events(inside, alerts["time"], start, end)
@@ -106,10 +108,11 @@ def run_one(
         "labelled": labelled,
         "windows": inside,
         "threshold": thr,
-        "n_boundary": n_boundary,
+        "n_boundary": len(boundary),
         "n_train_rows": len(feats_train),
         "n_train_anomaly_dropped": n_train_before - len(feats_train),
         "metrics": metrics,
         "alerts": alerts,
+        "alerts_excluded": alerts_excluded,
         "scores": scores,
     }

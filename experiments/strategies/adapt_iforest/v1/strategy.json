@@ -1,0 +1,79 @@
+{
+  "strategy_id": "adapt_iforest",
+  "version": 1,
+  "detector": {
+    "model": "iforest",
+    "params": {
+      "n_estimators": 400
+    }
+  },
+  "percentile": 99.9,
+  "alert_policy": {
+    "k": 3,
+    "n": 5,
+    "cooldown_minutes": 15
+  },
+  "layout": {
+    "fit": 0.3,
+    "cal": 0.15,
+    "eval_from": 0.45
+  },
+  "feature_cfg": {
+    "windows": {
+      "1h": "1h",
+      "1d": "1D"
+    },
+    "lags": [
+      1,
+      2,
+      3,
+      5
+    ],
+    "min_frac": 0.5
+  },
+  "interval_minutes": 5.0,
+  "min_rows": 2000,
+  "max_offgrid_frac": 0.05,
+  "execution_policy": "adapt",
+  "status": "not_supported",
+  "parent": null,
+  "evidence": {
+    "split_sha256": "8b4b3b81217f31074921fbe49c0d7d9ff969c7bba135fdb81ed2b07fed0aea58",
+    "model": "iforest",
+    "policy": "A",
+    "selection": {
+      "run": "selection_20261110_100911",
+      "verdict": "mixed",
+      "pooled": {
+        "real": {
+          "n_windows": 8,
+          "f1": 0.568019093078759,
+          "false_alarms_per_day": 1.107409925220938
+        },
+        "no_tweets": {
+          "n_windows": 3,
+          "f1": 0.5084745762711864,
+          "false_alarms_per_day": 3.425477811500287
+        }
+      }
+    },
+    "holdout": {
+      "run": "holdout_20261110_105700",
+      "verdict": "not supported",
+      "pooled": {
+        "real": {
+          "n_windows": 11,
+          "f1": 0.14903651798948928,
+          "false_alarms_per_day": 4.482999128160419
+        },
+        "no_tweets": {
+          "n_windows": 4,
+          "f1": 0.12770202859993351,
+          "false_alarms_per_day": 21.530587204206835
+        }
+      }
+    }
+  },
+  "schema_version": 1,
+  "recipe_hash": "9913fecb6160f7c525a8f5055bfa958061590a8913170796691a6e42a460bf65"
+}

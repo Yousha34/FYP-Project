@@ -2,10 +2,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
 from src.experiments import runs as exp_runs
-from src.learning.registry import list_versions, read_active, read_meta
+from src.learning.registry import (
+    RegistryError,
+    check_lineage,
+    lineage_table,
+    list_versions,
+    read_active,
+    read_active_log,
+    read_meta,
+    verify_version,
+)
 from src.learning.rounds import LEARN_BASE, list_runs
 from src.learning.view import registry_table
 
@@ -38,6 +48,31 @@ run_dir = Path(LEARN_BASE) / run_id
 active = read_active(run_dir)
 st.write(f"Champion (active.txt): **v{active}**" if active else "No champion recorded.")
 st.dataframe(registry_table(run_dir), width="stretch")
+
+def _artifact_state(v: int) -> str:
+    problems = verify_version(run_dir, v)
+    return "ok" if not problems else "; ".join(problems)
+
+
+st.subheader("Lineage")
+try:
+    lin = lineage_table(run_dir)
+    lin["artifacts"] = [_artifact_state(v) for v in lin["version"]]
+    st.dataframe(lin, hide_index=True, width="stretch")
+    st.caption("A version with no recorded artifact hash (older runs) is historical: it cannot "
+               "be promoted or rolled back.")
+    issues = check_lineage(run_dir)
+    if issues:
+        st.error("Lineage problems: " + "; ".join(issues))
+    log = read_active_log(run_dir)
+    if log:
+        st.caption("Active-version history (append-only)")
+        st.dataframe(pd.DataFrame(log).drop(columns=["evidence"]), hide_index=True,
+                     width="stretch")
+    else:
+        st.caption("No active-version history was recorded for this run.")
+except RegistryError as e:
+    st.error(f"Lineage cannot be read: {e}")
 
 versions = list_versions(run_dir)
 if versions:

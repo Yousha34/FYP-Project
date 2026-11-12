@@ -8,3 +8,4 @@ __pycache__/
 experiments/results/*.tmp
 data/uploads/
 experiments/learning/
+experiments/predictions/
