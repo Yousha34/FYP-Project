@@ -1,498 +1,183 @@
-﻿# Project Blueprint
-
-This file is the master handoff document for the repository. It is meant for future AI agents, contributors, and maintainers who need to understand the project without reading every file individually. If a new task is performed, relevant findings should be appended here and to the working docs in this folder so the project stays current.
-
-Purpose of this project:
-- Build an anomaly detection pipeline for time-series data.
-- Use the NAB benchmark as the primary source of labeled datasets.
-- Support custom uploaded CSV datasets when labels are present or absent.
-- Run a Streamlit dashboard for data selection, exploration, compare, final testing, learning rounds, and model registry workflows.
-- Keep the system offline and deterministic for the current module scope.
-
-Repository scope summary:
-- Main language: Python
-- Primary UI: Streamlit
-- Data science stack: pandas, numpy, scikit-learn, plotly
-- Testing: pytest
-- Linting: ruff
-- Main dataset: NAB (`data/raw/NAB`)
-- Main artifact directories: `src/`, `tests/`, `experiments/`, `data/`, `MDs/`
-
----
-
-## 1) Root-level structure
-
-Top-level folders and files:
-
-- `.git/` — Git metadata for the repo.
-- `.venv/` — local virtual environment for development.
-- `.pytest_cache/` — pytest cache generated during test runs.
-- `.ruff_cache/` — ruff cache.
-- `data/` — project data, including NAB data and user uploads.
-- `experiments/` — experiment runs, selected series metadata, frozen configs, and results.
-- `MDs/` — documentation and handoff notes.
-- `notebooks/` — project notebooks for analysis and exploration (excluded from ruff checks in `pyproject.toml`).
-- `src/` — runtime Python code.
-- `tests/` — tests for the pipeline, models, dashboards, and dataset behavior.
-- `.gitignore` — Git ignore rules.
-- `pyproject.toml` — Python project metadata, pytest config, and ruff config.
-- `Requirements.txt` — dependency list (case-sensitive repo file; check for naming consistency with `requirements.txt`).
-- `requirements.lock.txt` — locked dependency versions.
-
-Important note:
-- Project behavior is designed around `src/` code and dashboard workflows.
-- Data files and experiments are treated as runtime artifacts, not application logic.
-
----
-
-## 2) Core documentation files
-
-### `MDs/PROGRESS.md`
-Purpose:
-- Build diary of completed work.
-- Records current status, done log, design decisions, known limitations, and open items.
-- Intended as a time-ordered running history of implementation.
-
-Operational rule:
-- When a task is complete, append an entry instead of rewriting earlier history.
-- Use this as the human-readable project progress log.
-
-### `MDs/ISSUES.md`
-Purpose:
-- Stores open issues and their fixes.
-- New problems are added to the Issues section.
-- Once fixed, the issue is removed from Issues and added to Solutions with root cause and validation details.
-
-Operational rule:
-- Do not duplicate the same bug in two places.
-- Fixes should include what failed, why it failed, how it was fixed, and how it was validated.
-
-### `MDs/PLAN_DASHBOARD_V2.md`
-Purpose:
-- Blueprint for the dashboard v2 implementation.
-- Contains approved decisions and module goals.
-- Defines the system architecture, dashboard pages, data layer, labels behavior, explore/final workflow, and learning rounds.
-
-This file is the executable vision for the dashboard design and should be treated as a design source of truth alongside the code itself.
-
-### `MDs/Project Blueprint.md` (this file)
-Purpose:
-- Master repository guide for future agents.
-- Explains not just the project concept, but the actual repository layout, historical decisions, coding conventions, and handoff patterns.
-- Helps a new AI understand the whole project with minimal context.
-
----
-
-## 3) Source code architecture (`src/`)
-
-The `src/` directory is the operational codebase. It is broken into functional modules.
-
-### `src/__init__.py`
-- Package marker.
-- Usually empty; keeps the package importable.
-
-### `src/config.py`
-Purpose:
-- Stores feature configuration and common system settings.
-- Defines the default window size behavior and feature columns used by feature builders.
-- Central place for model and feature-related defaults.
-
-### `src/pipeline.py`
-Purpose:
-- Primary end-to-end processing entry for a series and model.
-- Coordinates loading, preprocessing, model fitting, threshold calibration, and evaluation.
-- Implements the main flow used for one-series anomaly detection runs.
-
-This is one of the most important files to understand for the core pipeline.
-
----
-
-### Dataset and loader layer
-
-#### `src/datasets/__init__.py`
-- Package marker.
-
-#### `src/datasets/labels.py`
-Purpose:
-- Converts labeled windows from dataset metadata into the internal representation used by the pipeline.
-- Handles labelled and unlabelled series logic.
-
-#### `src/datasets/registry.py`
-Purpose:
-- Lists available datasets, including NAB and any uploaded CSV datasets.
-- Determines dataset ids, roots, keys, and categories.
-- Supports dynamic series selection in the dashboard.
-
-#### `src/datasets/upload.py`
-Purpose:
-- Handles uploading user CSV files.
-- Validates dataset structure, stores uploads, and registers them for later use by the dashboard.
-
----
-
-### Dashboard layer
-
-#### `src/dashboard/__init__.py`
-- Package marker.
-
-#### `src/dashboard/app.py`
-Purpose:
-- Main Streamlit app entry point.
-- Registers the dashboard pages and launches navigation.
-- This is the main UI entry for the whole project.
-
-#### `src/dashboard/common.py`
-Purpose:
-- Shared dashboard helpers.
-- Includes selection state, dataset loading, banner rendering, validation, and reusable logic for many pages.
-
-#### `src/dashboard/explore_logic.py`
-Purpose:
-- Encapsulates model config defaults, parameter specs, explorer logic, and comparison helpers.
-- Centralizes the logic for Explore mode operations.
-
-#### `src/dashboard/plots.py`
-Purpose:
-- Plot creation utilities for the dashboard.
-- Produces time-series charts, score plots, and detection plots used across pages.
-
-#### `src/dashboard/views/`
-This folder contains all dashboard screen implementations.
-
-- `src/dashboard/views/data.py` — dataset and series selection, summary panels, whole series plots, labels status, and cleaned series display.
-- `src/dashboard/views/explore.py` — validation mode exploring a single model and its settings.
-- `src/dashboard/views/compare.py` — compares multiple models over the same validation settings.
-- `src/dashboard/views/final.py` — tuning freeze, final test, lock logic, and result tables.
-- `src/dashboard/views/learn.py` — learning rounds, champion/challenger decisions, history, and summaries.
-- `src/dashboard/views/registry.py` — model registry and experiment metadata views.
-
----
-
-### Data loading and parsing
-
-#### `src/loaders/__init__.py`
-- Package marker.
-
-#### `src/loaders/nab_loader.py`
-Purpose:
-- Loads NAB series.
-- Handles UTC timestamps, deduplication, sorting, interpolation metadata, and label window reading.
-- Converts raw CSV data into the regularized format expected by the rest of the pipeline.
-
-This is a foundational file for the entire project.
-
----
-
-### Preprocessing
-
-#### `src/preprocessing/__init__.py`
-- Package marker.
-
-#### `src/preprocessing/clean.py`
-Purpose:
-- Regularizes raw time-series data onto a consistent time grid.
-- Handles gaps, interpolation, and off-grid row treatment.
-- Produces metadata about dropped rows and gaps.
-
-#### `src/preprocessing/split.py`
-Purpose:
-- Splits data into train, validation, and test periods.
-- Handles anomaly window masking, boundary exclusion, and train-set anomaly removal.
-
-This file defines the rules that protect the model from leaking future information or anomaly labels into training.
-
----
-
-### Feature engineering
-
-#### `src/features/__init__.py`
-- Package marker.
-
-#### `src/features/build.py`
-Purpose:
-- Creates feature matrices for model training and scoring.
-- Builds rolling statistics, lag features, day/time features, and derived signal values.
-- Includes logic to drop unusable short windows and keep track of missing or skipped feature windows.
-
-This is crucial because the detector models assume the feature matrix is aligned and clean.
-
----
-
-### Models
-
-#### `src/models/__init__.py`
-- Package marker.
-
-#### `src/models/base.py`
-Purpose:
-- Base detector abstractions.
-- Contains shared scaling logic and fit/score expectations for the model implementations.
-
-#### `src/models/zscore.py`
-Purpose:
-- Z-score detector using historical rolling statistics.
-- Past-only behavior ensures no future leakage.
-- Common baseline model for the project.
-
-#### `src/models/iforest.py`
-Purpose:
-- Isolation forest implementation.
-- Uses a scaled detector base and returns anomaly scores.
-
-#### `src/models/lof.py`
-Purpose:
-- Local Outlier Factor detector.
-- Uses neighborhood-based anomaly scoring.
-
-#### `src/models/ocsvm.py`
-Purpose:
-- One-Class SVM detector.
-- Learns a boundary around normal points and flags outliers.
-
----
-
-### Scoring and evaluation
-
-#### `src/scoring/__init__.py`
-- Package marker.
-
-#### `src/scoring/alerts.py`
-Purpose:
-- Converts scores into alert events.
-- Applies persistence logic (`k`, `n`, cooldown) to reduce noisy alert bursts.
-- Produces the alert timestamps used in evaluation.
-
-#### `src/scoring/threshold.py`
-Purpose:
-- Calibrates the anomaly threshold using normal validation rows only.
-- Keeps threshold selection independent from anomaly labels.
-
----
-
-#### `src/evaluation/__init__.py`
-- Package marker.
-
-#### `src/evaluation/events.py`
-Purpose:
-- Event-based anomaly evaluation.
-- Compares alerts against real anomaly windows and computes metrics such as precision, recall, F1, false alarms/day, and median delay.
-- Handles both labelled and pooled evaluation logic.
-
-#### `src/evaluation/summary.py`
-Purpose:
-- Summaries used by the dashboard for banner text and run overviews.
-- Converts raw results into compact user-facing narrative statistics.
-
----
-
-### Learning and registry
-
-#### `src/learning/__init__.py`
-- Package marker.
-
-#### `src/learning/registry.py`
-Purpose:
-- Stores learning/training version metadata.
-- Tracks champion/challenger versions and model registry content.
-
-#### `src/learning/rounds.py`
-Purpose:
-- Implements learning rounds and gating logic.
-- Controls how historical data is progressively used to train and validate candidate improvements.
-
-#### `src/learning/view.py`
-Purpose:
-- Creates summary structures for the learning UI.
-- Prepares history graphs, champion summary tables, and registry display logic.
-
----
-
-### Utilities and helpers
-
-#### `src/timeutil.py`
-Purpose:
-- Time-related helper utilities.
-- Helps infer interval step sizes and coerce time windows correctly.
-
----
-
-## 4) Tests (`tests/`)
-
-The tests are essential for validating correctness and protecting the pipeline from regressions.
-
-Representative files:
-
-- `tests/test_alerts.py` — alert-building logic and persistence behavior.
-- `tests/test_clean.py` — data cleaning and regularization behavior.
-- `tests/test_dashboard_plots.py` — dashboard plotting output and figures.
-- `tests/test_dashboard_views.py` — Streamlit page behavior and render logic.
-- `tests/test_datasets.py` — dataset registry and dataset logic.
-- `tests/test_events.py` — event evaluation metrics and pooling.
-- `tests/test_explore_logic.py` — explore mode logic and defaults.
-- `tests/test_features.py` — feature generation correctness, future-leakage protection, and short-window handling.
-- `tests/test_final_guard.py` — final-run guard checks.
-- `tests/test_final_support.py` — support logic around final runs and experiments.
-- `tests/test_labels.py` — label handling and conversion logic.
-- `tests/test_learning.py` — learning rounds and champion gating.
-- `tests/test_learning_view.py` — learning summary and registry view logic.
-- `tests/test_models_lof_ocsvm.py` — LOF and OCSVM behavior.
-- `tests/test_models_sk.py` — scikit-learn detector behavior and scaling logic.
-- `tests/test_nab_loader.py` — NAB loader expectations.
-- `tests/test_pipeline.py` — end-to-end pipeline integration.
-- `tests/test_regression_nab.py` — NAB regression and result stability tests.
-- `tests/test_runs.py` — experiment run metadata logic.
-- `tests/test_smoke.py` — basic repo smoke test.
-- `tests/test_split.py` — train/validation/test splitting logic.
-- `tests/test_summary.py` — summary and banner metrics.
-- `tests/test_threshold.py` — threshold calibration rules.
-- `tests/test_timeutil.py` — time utility functions and step logic.
-- `tests/test_unlabelled.py` — unlabelled workflow behavior.
-- `tests/test_window_table.py` — per-window result tables.
-- `tests/test_zscore.py` — z-score detector behavior.
-
-Operational rule:
-- Every meaningful code change should run relevant tests and validate the behavior it alters.
-- This project is expected to maintain clean test and lint status before calling a task complete.
-
----
-
-## 5) Data directory (`data/`)
-
-The `data/` directory holds the project datasets and any uploaded user data.
-
-Likely structure:
-- `data/raw/NAB/` — the NAB benchmark clone.
-- `data/uploads/` — user-uploaded CSV datasets with metadata and series files.
-
-NAB data contains:
-- raw time-series CSV files organized by category
-- labels metadata for anomaly windows
-- benchmark data used for model evaluation
-
-This project assumes the NAB clone exists locally before running the full dashboard workflows.
-
----
-
-## 6) Experiments directory (`experiments/`)
-
-Purpose:
-- Store configuration, results, and metadata for different experiment runs.
-- Keeps a record of selected series, frozen configs, and test outcomes.
-
-Notable runtime files:
-- `experiments/selected_series.yaml` — the approved fixed set of selected NAB series.
-- `experiments/chosen_config.yaml` — current chosen config for a run.
-- `experiments/results/<run>/` — saved run results.
-- `experiments/runs/<exp_id>/` — per-experiment run folders.
-
-Important project policy:
-- Final runs should be locked and only executed once per configured experiment.
-- The project explicitly treats final testing as a single guarded step.
-
----
-
-## 7) How the project works in practice
-
-### Data selection flow
-1. Choose a dataset from NAB or upload a CSV dataset.
-2. Select a specific series.
-3. Load the data and labels if present.
-4. Inspect the cleaned series and summary statistics.
-
-### Pipeline flow
-1. `load_series` or upload loader loads raw data.
-2. `regularize` ensures a consistent grid and handles gaps.
-3. `time_split` partitions the data into train / validation / test.
-4. `build_features` generates the feature matrix for model fitting.
-5. A model is trained on the training portion with anomaly rows removed from train only.
-6. `calibrate_threshold` chooses a threshold based on normal validation rows.
-7. Alerts are produced with persistence and cooldown logic.
-8. `evaluate_events` scores detection quality using real windows when labels exist.
-9. The dashboard displays summary banners, metrics, plots, and tables.
-
-### Explore vs Final modes
-- Explore mode is for tuning and understanding behavior on validation data.
-- Final mode is a locked workflow with frozen config, one-time test run, and final result review.
-
-### Labels policy
-- If labels exist, accuracy metrics like precision, recall, F1, and false alarms/day are allowed.
-- If labels are absent, the system does not pretend to have accuracy numbers.
-- It instead reports alerts/day and flagged-rate style metrics with explicit honesty.
-
----
-
-## 8) Design principles in this repo
-
-1. No future leakage in model training.
-2. Train only on normal rows; anomaly rows are removed from training when labels are available.
-3. Threshold calibration is based on validation normal rows, not anomaly regions.
-4. The dashboard is the primary user interface.
-5. Final evaluation must be explicit and guarded.
-6. Labels are optional, but the system must remain honest when they are unavailable.
-7. Learning rounds must use historical chunks and be documented transparently.
-
----
-
-## 9) Operational conventions for AI agents
-
-If an AI is assigned work on this repository, it should follow these conventions:
-
-- Read the relevant design doc first (`MDs/PLAN_DASHBOARD_V2.md`, `MDs/PROGRESS.md`, `MDs/ISSUES.md`).
-- Keep changes small and well-scoped.
-- Prefer existing module boundaries instead of adding arbitrary new abstractions.
-- Validate with the smallest relevant command: usually a narrow pytest selection or a targeted module test.
-- Run lint and relevant tests before considering a task complete.
-- Update the docs when the implementation meaningfully changes behavior.
-
-Handoff rule:
-- Any major change should be appended to `MDs/PROGRESS.md`.
-- Any bug, fix, or caveat should be recorded in `MDs/ISSUES.md` and then moved to a solution note once fixed.
-- The project blueprint should be updated when the architecture or workflow changes materially.
-
----
-
-## 10) Typical commands
-
-Run the dashboard:
-- `streamlit run src/dashboard/app.py`
-
-Run the test suite:
-- `pytest -q`
-
-Run lint:
-- `ruff check .`
-
-Use a virtual environment when working locally.
-
----
-
-## 11) Project risk and limitations
-
-- The repo is built around the NAB benchmark and not a general-purpose cloud monitoring platform.
-- Uploaded CSV datasets can work, but performance depends on the quality and labeling of the input.
-- The final run is intentionally one-time and guarded.
-- Learning history is only a trend, not absolute proof.
-- Some real data edge cases (very short rolling windows, sparse data, hourly data with limited samples) require explicit handling.
-
----
-
-## 12) Handoff summary for a new AI
-
-If another AI needs to understand the project quickly, it should start with this order:
-1. `MDs/Project Blueprint.md` — overview and repo guide
-2. `MDs/PROGRESS.md` — what has been implemented and what was decided
-3. `MDs/ISSUES.md` — what known issues or constraints exist
-4. `src/dashboard/app.py` — main entry point into the product
-5. `src/pipeline.py` — end-to-end logic
-6. `src/datasets/`, `src/preprocessing/`, `src/features/`, `src/models/`, `src/evaluation/` — actual behavior and implementation details
-7. `tests/` — validation and expected outputs
-
-This order reduces confusion and makes it easy to understand how the system is designed and where the real logic lives.
-
----
-
-## 13) Maintenance reminder
-
-This file should stay synchronized with the repo. When there is major work, append a short update to the project docs and keep the architecture summary honest.
-
-The purpose is simple: any future agent should be able to read these three handoff docs and understand the project from zero to one hundred percent without missing the important details.
+# Project Blueprint
+
+This is the current-state map of the repository, verified against `src/`, `tests/`, and saved
+experiment artifacts on 2026-11-13. Source and tests are authoritative if this document drifts.
+The user-facing, Roman Urdu walkthrough is in [`GUIDE.md`](./GUIDE.md); roadmap and gaps are in
+[`PROJECT_VISION_BLUEPRINT.md`](./PROJECT_VISION_BLUEPRINT.md).
+
+## 1. Project at a glance
+
+- **Purpose:** offline time-series anomaly detection and evaluation, primarily using the NAB
+  benchmark, with optional custom CSV uploads.
+- **Language/runtime:** Python; Streamlit dashboard.
+- **Main libraries:** pandas, NumPy, scikit-learn, Plotly, PyYAML, joblib.
+- **Models:** past-only rolling Z-score, Isolation Forest, novelty LOF, and One-Class SVM.
+- **Validation:** pytest and Ruff; latest run for this snapshot was 282 tests passed and Ruff
+  clean (see `PROGRESS.md`).
+- **Out of scope:** live/streaming monitoring, alert delivery, hosted inference, and multi-user
+  transactional storage.
+
+The Git repository root is `FYP-Project`; the application folder is
+`Module1-Anomaly-Detection/`. Run app commands from that application folder. Runtime datasets,
+virtual environments, experiment results, and uploads are distinct from source code; do not
+treat generated outputs as implementation files.
+
+## 2. Current dashboard and workflows
+
+`src/dashboard/app.py` registers seven pages:
+
+| Page | Responsibility |
+|---|---|
+| Data | Select NAB or upload CSV; inspect regularized series, gaps, labels, and time parts. |
+| Explore | Run one detector on validation; inspect alerts and labelled metrics (if labels exist). |
+| Compare | Compare four detectors on validation, optionally pooled across series. |
+| Predictions | Create a saved prediction with labels hidden from inference; attach/evaluate labels afterward. |
+| Final | Tune on validation, freeze/hash the config, and run one guarded test per experiment. |
+| Learning | Three champion/challenger retraining rounds on the first 80% of each series. |
+| Registry | Inspect final experiments, learning model versions, artifact checks, and lineage. |
+
+Predictions and Final are separate lifecycles. Predictions use a saved strategy recipe and
+per-series adaptation; Final evaluates a frozen experiment once. The feedback-decision and
+apply-to-learning services exist, but the Predictions UI does not currently expose those actions
+or publish a resulting learning version as a prediction strategy.
+
+## 3. Source architecture
+
+```text
+src/
+  config.py, timeutil.py          feature defaults and sampling-interval utilities
+  datasets/                       label conversion, dataset registry, CSV upload validation
+  loaders/                        NAB-compatible series loading
+  preprocessing/                  regular grid, gap handling, chronological splits
+  features/                       past-only rolling, lag, difference, and time features
+  models/                          detector base/scaling and four detector implementations
+  scoring/                         threshold calibration and alert construction
+  evaluation/                      event metrics, summaries, window tables, false alarms
+  pipeline.py                      one-series Explore/experiment run orchestration
+  experiments/                     tuning/final lifecycle and grouped generalization evidence
+  learning/                         chunked retraining, model artifacts, lineage, view helpers
+  predictions/                      strategy, label-blind service, store, evaluation, feedback
+  dashboard/                        shared UI helpers, plots, and seven Streamlit pages
+tests/                              unit, regression, UI-logic, and lifecycle coverage
+```
+
+### Important module contracts
+
+- `src/pipeline.py::run_one` is the offline evaluation path. It reads labels, fits on train,
+  calibrates on validation, and evaluates validation or (only with `final=True`) test.
+- `src/preprocessing/clean.py::regularize` uses a median-step time grid, interpolates gaps up
+  to three missing steps, leaves larger gaps unscored, and drops/counts off-grid rows.
+- `src/preprocessing/split.py` uses chronological 60/20/20 parts. Fully contained anomaly
+  windows are evaluated; boundary-crossing windows and alerts inside them are excluded.
+- `src/features/build.py` builds past-only rolling windows (1h, 1d), lags, differences, and
+  calendar features. Windows with fewer than two samples are omitted for coarse sampling.
+- `src/scoring/threshold.py` calibrates a percentile threshold; `alerts.py` applies `k/n`
+  persistence, cooldown, and severity. NaN/gap scores cannot alert.
+- `src/evaluation/events.py` evaluates anomaly windows (inclusive boundaries), pools from
+  counts rather than averaging metric ratios, and deliberately omits accuracy metrics when
+  labels are absent.
+- `src/experiments/runs.py` guards the validation-tune -> config-freeze/hash -> one-time final
+  test lifecycle. `nab10_v1` is legacy and read-only.
+- `src/learning/rounds.py` retrains learnable detectors on successive chunks of the first 80%;
+  Z-score has no fitting step and cannot be promoted through feedback learning.
+- `src/predictions/strategy.py` stores immutable strategy recipes/hashes and validates 5-minute
+  interval, minimum rows, and maximum off-grid fraction.
+- `src/predictions/service.py::predict_series` reads values/timestamps but not labels; the
+  first 30% fits, next 15% calibrates threshold, last 55% is scored.
+- `src/predictions/evaluation.py` reads saved output and later labels; it never re-runs the
+  detector. Labelled-empty, unlabelled, and no-window-in-scored-period states differ.
+- `src/predictions/feedback.py` records eligibility/accept/reject decisions. `feedback_learning.py`
+  verifies label hashes and starts a new learning run with provenance; it does not mutate old
+  prediction/evaluation artifacts.
+- `src/learning/registry.py` hashes new model artifacts and records active changes. Promotion
+  needs passing evidence on a chunk outside training; rollback moves the active pointer only.
+
+## 4. Data and artifacts
+
+Expected NAB layout:
+
+```text
+data/raw/NAB/
+  data/<category>/<series>.csv
+  labels/combined_windows.json
+```
+
+Uploads are stored under `data/uploads/<name>/` with an NAB-like `data/` and `labels/` layout
+plus `meta.json`. A series is labelled when its key exists in the label JSON, including an empty
+window list; a missing key means unlabelled.
+
+Runtime artifacts are file-based:
+
+- `experiments/runs/<id>/`: experiment state, proposed/frozen config, tuning and final results.
+- `experiments/generalization/split_v2/`: frozen split, repeated selection runs, one-time
+  holdout results and `HOLDOUT_DONE`.
+- `experiments/strategies/<id>/v<n>/strategy.json`: immutable strategy recipe plus recipe hash.
+- `experiments/predictions/<id>/`: prediction manifest, hash-checked scores/alerts, separate
+  evaluation tables/manifests, and feedback records.
+- `experiments/learning/<id>/`: run config/history/rounds, per-version joblib models and metadata,
+  active pointer, and append-only active history.
+
+Files on disk are local artifacts, not a database or tamper-proof multi-user service. The
+prediction store hashes its score/alert CSVs; model registry checks recorded joblib hashes.
+
+## 5. Data and evaluation rules
+
+1. Time is chronological; ordinary pipeline splits are 60% train, 20% validation, 20% test.
+2. Where labels are available, anomaly-window rows are removed from detector training and
+   validation threshold calibration uses normal rows. Unlabelled paths cannot report precision,
+   recall, F1, or false alarms.
+3. Prediction generation is label-blind; post-prediction evaluation is a separate record that
+   references the saved alert output and label fingerprint.
+4. The learning-round workflow uses five chunks within the first 80%, with three rounds:
+   training through chunk `r`, gate on `r+1`, report on `r+2`. Report chunks differ, so the
+   history is descriptive, not a controlled trend.
+5. Strategy generalization uses split_v2 and policy A (fit 30%, calibrate 15%, evaluate 55%).
+   That holdout is consumed and must not be used to redesign or retune a strategy.
+6. Scores are anomaly scores, not calibrated probabilities/confidence.
+
+## 6. Generalization evidence and limits
+
+The saved split_v2 eligibility contract is labelled series with at least one window, not in the
+frozen NAB-10 source, 5-minute interval, at least 2,000 rows, and no more than 5% off-grid
+timestamps. Its holdout has already been evaluated once. The current supported evidence does
+**not** show a learnable strategy outperforming the Z-score baseline. `adapt_zscore` is the
+baseline; `adapt_iforest` is not supported on the held-out evidence.
+
+Predictions currently accept only the strategy contract above and score the final 55% of one
+series. The 20-alerts/day UI warning is untuned. Off-grid rows are dropped, not snapped.
+Alert rules combine sample-count persistence with minute-based cooldown/severity, so non-5-minute
+data can behave differently in generic Explore/Learning paths.
+
+Feedback learning is a fresh run on the admitted series, not incremental model updating. Model
+registry versions and strategy recipes are separate stores; publishing a newly learned model as
+a prediction-ready strategy still requires a deliberate, evidence-backed workflow. Legacy
+learning versions without artifact hashes remain historical and cannot be promoted/rolled back.
+
+## 7. Tests and developer commands
+
+From `Module1-Anomaly-Detection/` in PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m ruff check .
+streamlit run src/dashboard/app.py
+```
+
+The test suite includes preprocessing/features, detector behavior, label semantics, event
+metrics, experiment guards, strategy/generalization, prediction storage/service/evaluation,
+feedback/lineage, dashboard views, and `tests/test_e2e_lifecycle.py`.
+
+The current verified snapshot passed **282 tests** and Ruff on 2026-11-13. These are code
+validation results, not proof of broad real-world model performance. Avoid running one-time
+final/holdout experiments to “verify” docs.
+
+## 8. Handoff conventions
+
+- Read this blueprint, `PROGRESS.md`, `ISSUES.md`, then the relevant implementation/tests.
+- Keep saved final tests and consumed holdouts immutable.
+- Do not infer metrics, test status, or browser validation from old diary entries; use dated
+  evidence and run the narrowest relevant check.
+- Update `GUIDE.md` for user-facing behavior, `PROGRESS.md` for verified work, and
+  `ISSUES.md` for real open issues/limitations.
+- No root `README.md` is present in the application folder at this snapshot; do not point
+  contributors there as an existing source of truth.

@@ -6,16 +6,21 @@ Khule masle aur unke fixes. `PROGRESS.md` build diary hai; yeh file sirf bugs ke
 
 ## Issues
 
+### 2026-11-13: Predictions evaluation delay label says mean, metric is median (confirmed)
+Problem: `src/dashboard/predictions_logic.py::metric_rows` labels `delay_minutes` as "mean detection delay", but `src/evaluation/events.py::evaluate_events` computes the median across detected windows.
+Impact: prediction evaluation UI wording misstates the reported statistic; underlying metric is unchanged.
+Next: correct the UI label and add a focused regression assertion when making a code/UI change.
+
 ### 2026-11-09: alert rules interval-aware nahi (CONFIRMED, khula)
 Problem: k/n steps mein, cooldown 15 min, severity 5/15 min. Hourly par cooldown beasar (8 mein se 8 alerts), severity Low ke baad foran High.
 Pin: test_cooldown_has_no_effect_on_hourly_data, test_severity_jumps_to_high_after_one_hourly_step.
-Fix: strategy ke alert policy mein rakhna (implementation.md P1-T2/P2-T1) ya alag task.
-Asar abhi: mehdood. Strategies (Predictions page) sirf 5-minute series par chalti hain, to is masle se wo mehfooz hain.
+Status: abhi khula. `k/n` readings ki tadaad hai, jabke cooldown/severity minutes mein hain; non-5-minute pipeline par behavior mukhtalif ho sakta hai.
+Asar: Predictions strategies filhaal sirf 5-minute series accept karti hain, lekin generic pipeline/Explore/Learning doosre intervals par chal sakte hain.
 
 ### 2026-11-09: off-grid timestamps drop hote hain, snap nahi (khula)
 Problem: regularize off-grid rows drop karta hai. Kuch NAB series (realTraffic) ki 74-88% rows is se ud jati hain, baaqi NaN gap. Nayi/upload series jis ke timestamps jitter karein, un par system taba ho jata hai.
 Asar: NAB-10 par 1-1 row (nateeje safe). P1-T1 ke selection run mein shamil thin (logging suppress hone ki wajah se dikha nahi).
-Fix (baad mein): opt-in snap_tolerance in regularize (default off, NAB-10 numbers wahi). Abhi: P1-T1 mein >5% off-grid wali series eligible nahi.
+Mitigation: held-out split v2 aur strategy compatibility mein >5% off-grid series exclude/reject hoti hain. `regularize` abhi bhi rows snap nahi karta; >5% par prediction reject hoti hai.
 
 ## Known limitations (bug nahi, hadd)
 
@@ -33,12 +38,23 @@ Fix (baad mein): opt-in snap_tolerance in regularize (default off, NAB-10 number
 - **The "alerts per day" warning level (20) is untuned.** It is a hint, not a measured limit.
 - **A feedback learning run is fresh, not incremental.** It trains on the admitted series from
   scratch with its own gate. Its versions are not automatically turned into a new Strategy.
-- **Older learning runs have no artifact hashes.** They are shown as historical and cannot be
-  promoted or rolled back.
+- **Legacy learning versions may have no artifact hashes.** They remain visible as historical
+  but cannot be promoted or rolled back; new versions record hashes.
 - **Few real windows make metrics noisy.** One window moves recall a lot. The page warns when
   there are fewer than 10.
 - **Labels train nothing in the detector.** They only remove known anomaly rows from training
   data and are used for gates and evaluation. The detector fit stays unsupervised.
+- **Feedback controls are not exposed in the dashboard.** The eligibility/decision/apply
+  services are implemented and tested, but users currently need a code-level route; an accepted
+  feedback run does not automatically publish a new strategy recipe.
+- **Persistence is local-file based.** It suits the single-user offline workflow, not a
+  transactional or multi-user service.
+
+## Latest verification
+
+On 2026-11-13, the complete suite passed (**282 passed**) and `python -m ruff check .` reported
+clean. These results validate the current code snapshot, not the size or quality of the
+underlying NAB evidence.
 
 ## Solutions
 
