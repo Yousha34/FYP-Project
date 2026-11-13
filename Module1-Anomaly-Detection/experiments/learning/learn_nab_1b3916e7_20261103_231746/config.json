@@ -1,0 +1,23 @@
+{
+  "run_id": "learn_nab_1b3916e7_20261103_231746",
+  "dataset_id": "nab",
+  "root": "data\\raw\\NAB",
+  "series": [
+    "realAWSCloudwatch/ec2_cpu_utilization_fe7f93.csv",
+    "realAWSCloudwatch/ec2_disk_write_bytes_c0d644.csv",
+    "realAWSCloudwatch/rds_cpu_utilization_cc0c53.csv"
+  ],
+  "model": "iforest",
+  "params": {
+    "n_estimators": 400
+  },
+  "pct": 99.9,
+  "alerts": {
+    "k": 3,
+    "n": 5,
+    "cooldown_minutes": 15
+  },
+  "n_chunks": 5,
+  "n_rounds": 3,
+  "created": "2026-11-03T23:17:46.547505"
+}

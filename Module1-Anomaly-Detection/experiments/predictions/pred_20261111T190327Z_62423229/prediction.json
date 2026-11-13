@@ -1,0 +1,33 @@
+{
+  "prediction_id": "pred_20261111T190327Z_62423229",
+  "dataset_id": "nab",
+  "series_key": "realKnownCause/machine_temperature_system_failure.csv",
+  "input_sha256": "fc51af9c2f430d36ae92022c321670346ead00dfd3353ae89989e39387bbe593",
+  "strategy_id": "adapt_iforest",
+  "strategy_version": 1,
+  "strategy_hash": "9913fecb6160f7c525a8f5055bfa958061590a8913170796691a6e42a460bf65",
+  "execution_policy": "adapt",
+  "created_at": "2026-11-11T19:03:27.075674+00:00",
+  "status": "completed",
+  "artifacts": {
+    "scores.csv": "2af7eadbb2e64e156e2fe4047e1b3650b6999395da034a54c63c352eb571134a",
+    "alerts.csv": "683de9118a75c9c85de27d1b522447f5b0bc7385092961ec0f03acdab8b20743"
+  },
+  "details": {
+    "threshold": 0.615272482712032,
+    "percentile": 99.9,
+    "model": "iforest",
+    "n_rows_total": 22683,
+    "n_eval_rows": 12476,
+    "eval_start": "2014-01-07 07:50:00+00:00",
+    "eval_end": "2014-02-19 15:25:00+00:00",
+    "n_nan_scores": 0,
+    "n_alerts": 154,
+    "alerts_per_day": 3.5552705410821646,
+    "strategy_status": "not_supported",
+    "warning": "NOT SUPPORTED: worse than the baseline on held-out series (see evidence).",
+    "region_note": "Predictions cover only the last 55% of the series: the first 45% was used to fit the model and to set the threshold."
+  },
+  "error": null,
+  "schema_version": 1
+}

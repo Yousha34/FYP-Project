@@ -1,0 +1,33 @@
+{
+  "prediction_id": "pred_20261111T190036Z_80c681d9",
+  "dataset_id": "nab",
+  "series_key": "artificialNoAnomaly/art_daily_no_noise.csv",
+  "input_sha256": "5b16e80e2685ecf6cbc499362f423744c3162f4baedffa5b5ccb1fa6fe4faf6e",
+  "strategy_id": "adapt_iforest",
+  "strategy_version": 1,
+  "strategy_hash": "9913fecb6160f7c525a8f5055bfa958061590a8913170796691a6e42a460bf65",
+  "execution_policy": "adapt",
+  "created_at": "2026-11-11T19:00:36.547391+00:00",
+  "status": "completed",
+  "artifacts": {
+    "scores.csv": "2677aa248d7a024da0650d7dbc48c4c435c60ab30bafdd93a8988c45c971de9e",
+    "alerts.csv": "3a8830d32c1ea0353675361d3b5129ed98eb796bcfb04213c6b35c3118845c39"
+  },
+  "details": {
+    "threshold": 0.6807896358628253,
+    "percentile": 99.9,
+    "model": "iforest",
+    "n_rows_total": 4032,
+    "n_eval_rows": 2218,
+    "eval_start": "2014-04-07 07:10:00+00:00",
+    "eval_end": "2014-04-14 23:55:00+00:00",
+    "n_nan_scores": 0,
+    "n_alerts": 0,
+    "alerts_per_day": 0.0,
+    "strategy_status": "not_supported",
+    "warning": "NOT SUPPORTED: worse than the baseline on held-out series (see evidence).",
+    "region_note": "Predictions cover only the last 55% of the series: the first 45% was used to fit the model and to set the threshold."
+  },
+  "error": null,
+  "schema_version": 1
+}
