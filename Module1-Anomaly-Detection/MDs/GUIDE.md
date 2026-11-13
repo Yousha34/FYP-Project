@@ -13,7 +13,7 @@ Ye guide un logon ke liye hai jo programmer nahi hain. Technical lafz English me
 **Is project mein kya hai:**
 - **Data:** NAB (Numenta Anomaly Benchmark), ek public dataset jis mein asli server metrics aur anomalies ki jagah (labels) likhi hoti hai. Aap apni CSV bhi upload kar sakte hain.
 - **4 methods ka muqabla:** Z-score (sab se saada, baseline), Isolation Forest, LOF, One-Class SVM.
-- **Dashboard:** sab kuch web page se hota hai: data dekhna, model chalana, hamari anomalies aur asal anomalies ka muqabla, final test, aur "seekhna" (learning rounds).
+- **Dashboard:** sab kuch web page se hota hai: data dekhna, model chalana, prediction save karna, baad mein labels se evaluation, final test, aur "seekhna" (learning rounds).
 
 **Ye "offline" hai:** sirf purane saved data par chalta hai. Live server ki monitoring is hisse mein nahi.
 
@@ -22,18 +22,19 @@ Ye guide un logon ke liye hai jo programmer nahi hain. Technical lafz English me
 ## 1. Dashboard kholna (sab se pehle ye karein)
 
 ```powershell
-cd fyp-anomaly
+cd Module1-Anomaly-Detection
 .\.venv\Scripts\Activate.ps1
 streamlit run src/dashboard/app.py
 ```
 
-Browser mein `http://localhost:8501` khulta hai. Left sidebar mein 6 pages hain:
+Browser mein `http://localhost:8501` khulta hai. Left sidebar mein 7 pages hain:
 
 | Page | Kaam |
 | --- | --- |
 | **Data** | Data chunna ya upload karna, poori series dekhna |
 | **Explore** | Ek model chala kar uski anomalies aur asal anomalies ka muqabla |
 | **Compare** | Chaaron models ka muqabla |
+| **Predictions** | Saved, version-pinned strategy se label-blind prediction; baad mein alag evaluation |
 | **Final** | Settings tune karna, freeze karna, test ek baar chalana |
 | **Learning** | Rounds mein model ka "seekhna" |
 | **Registry** | Jo kuch save hua uski list |
@@ -80,7 +81,22 @@ Upar likha hota hai "EXPLORE mode: validation par; ye numbers samajhne ke liye h
 
 **Labels na hon to:** sirf alerts dikhte hain (kitne, din mein kitne, kitni rows flag hui). Precision, recall ya F1 **nahi** dikhte, kyunke asal jawab maloom nahi.
 
-### 2.3 Compare page
+### 2.3 Predictions page (pehle prediction, phir evaluation)
+
+Yeh Explore/Final se alag workflow hai. Prediction banate waqt system label files nahi parhta.
+
+1. **New prediction** tab mein series aur saved strategy chunein. Version exact pin hota hai.
+2. Compatibility check 5-minute interval, kam az kam 2000 rows aur zyada se zyada 5% off-grid rows dekhta hai. Strategy status/evidence bhi parhein.
+3. **Create prediction** dabayein. Pehle 30% par fit, aglay 15% par threshold calibration, aakhri 55% par score/alerts bante hain.
+4. Prediction ID, input/strategy hashes, threshold, scored range, alerts aur scores save hote hain. Scores/alerts CSV download ho sakti hain.
+5. Prediction save hone ke baad **Attach labels from this dataset** dabayein. Evaluation saved alerts ko labels se milati hai; model dobara nahi chalta aur purana prediction nahi badalta. Naye labels alag evaluation banate hain.
+6. **History** tab mein pehle se saved predictions/evaluations dekhein.
+
+Labels na hon to **Not validated** rehta hai; sirf detector output ke counts/rates dikhte hain. Labelled magar zero-window aur scored period mein koi window na hone ke cases alag hain. Na naapi gayi metric 0 nahi dikhayi jati.
+
+**Zaroori had:** `adapt_zscore` baseline hai. `adapt_iforest` held-out data par supported nahi. Compatibility pass hona accuracy ki guarantee nahi. 20 alerts/day ka warning sirf untuned hint hai. Feedback decision/apply services maujood hain, lekin dashboard par feedback controls abhi nahi.
+
+### 2.4 Compare page
 
 1. Series chunein (ek ya kai, pooled).
 2. Har model ka percentile aur alert rules set karein.
@@ -88,7 +104,7 @@ Upar likha hota hai "EXPLORE mode: validation par; ye numbers samajhne ke liye h
 
 Nateeja: chaaron models ki pooled table, bar chart (caught, missed, false alarms), aur neeche har asal window ke liye har model ka status ("caught (+X min)" ya "MISSED"). Kam windows hon to nateeja noisy hota hai.
 
-### 2.4 Final page (imtihan)
+### 2.5 Final page (imtihan)
 
 Yahan **test ek baar** chalta hai. Pehle settings tune hoti hain (validation par), phir freeze, phir test.
 
@@ -102,7 +118,7 @@ Yahan **test ek baar** chalta hai. Pehle settings tune hoti hain (validation par
 
 **Kyun ek baar?** Agar aap test ke nateeje dekh kar settings badalte rahein to nateeja jhoota ho jata hai (imtihan ka paper dekh kar jawab tayyar karna).
 
-### 2.5 Learning page
+### 2.6 Learning page
 
 "Seekhna" ka matlab yahan: **zyada purane data par dobara train karna, aur naya model tabhi lagana jab wo kharab na ho.**
 
@@ -116,7 +132,7 @@ Yahan **test ek baar** chalta hai. Pehle settings tune hoti hain (validation par
 
 **Honest baat:** har round ka nateeja alag chunk par naapa jata hai (C3, C4, C5), is liye graph ka upar ya neeche jana "trend" hai, "saboot" nahi. Behtari ki koi guarantee nahi. Agar F1 na barhe to wohi nateeja hai.
 
-### 2.6 Registry page
+### 2.7 Registry page
 
 - Final-mode experiments ki list (state: created, tuned, frozen, final_done; locked ya nahi; config hash).
 - Learning run ke model versions (v1, v2, v3), ACTIVE champion, aur har version ki tafseel.
@@ -141,7 +157,7 @@ Yahan **test ek baar** chalta hai. Pehle settings tune hoti hain (validation par
 ## 4. Project structure (folders)
 
 ```
-fyp-anomaly/
+Module1-Anomaly-Detection/
 ├── data/
 │   ├── raw/NAB/             NAB ka data (alag se download, Git mein nahi)
 │   └── uploads/             Aap ke upload kiye hue datasets (Git mein nahi)
@@ -157,16 +173,18 @@ fyp-anomaly/
 │   ├── scoring/             threshold.py, alerts.py
 │   ├── evaluation/          events.py (window table, metrics), summary.py
 │   ├── pipeline.py          Sab kuch jodne wala run_one()
-│   ├── experiments/         runs.py (tune/freeze/final), purani scripts (tune, run_all, final_test)
+│   ├── experiments/         tuning/freeze/final aur held-out generalization
 │   ├── learning/            rounds.py, registry.py, view.py
-│   └── dashboard/           app.py (router), views/ (6 pages), plots.py, explore_logic.py, common.py
+│   ├── predictions/         strategy, label-blind service, store, evaluation, feedback
+│   └── dashboard/           app.py (router), views/ (7 pages), plots.py, common.py
 ├── tests/                   Khud-ba-khud check karne wale tests
 ├── experiments/
-│   ├── selected_series.yaml, chosen_config.yaml, FINAL_TEST_DONE   Purana NAB-10 experiment (locked)
-│   ├── results/             Purane runs ki CSV files
-│   ├── runs/                Naye final-mode experiments (dashboard se)
-│   └── learning/            Learning runs (history.csv, registry/v1..v3)
-├── README.md, PROGRESS.md, GUIDE.md, PLAN_DASHBOARD_V2.md
+│   ├── results/, runs/      Saved/locked final experiment output
+│   ├── generalization/      Frozen splits, selection, one-time holdout
+│   ├── strategies/          Saved recipe versions
+│   ├── predictions/        Prediction, evaluation, feedback records
+│   └── learning/            Learning runs, versions, lineage
+├── MDs/                     GUIDE, issues, progress, blueprint, vision, implementation
 └── requirements.txt
 ```
 
@@ -191,6 +209,10 @@ fyp-anomaly/
 | Tune/freeze/final test | `src/experiments/runs.py` |
 | Learning rounds, champion/challenger | `src/learning/rounds.py` |
 | Model versions | `src/learning/registry.py` |
+| Strategy compatibility/evidence | `src/predictions/strategy.py` |
+| Label-blind saved prediction | `src/predictions/service.py` |
+| Saved prediction evaluation | `src/predictions/evaluation.py` |
+| Feedback decision and learning handoff | `src/predictions/feedback.py`, `feedback_learning.py` |
 | Dashboard pages | `src/dashboard/views/` |
 | Purane NAB-10 ka final nateeja (Table A) | `experiments/results/TEST_20261028_215223/` |
 
@@ -285,12 +307,13 @@ Purani scripts (`python -m src.experiments.tune`, `run_all`, `final_test --final
 | Data leakage | Model ka future ka data dekh lena (jhoota acha nateeja) |
 | Labelled / Unlabelled | Asal anomalies maloom hain / maloom nahi |
 
-## 11. Predictions, evaluation and feedback
+## 11. Prediction, evaluation and feedback: technical notes
 
 **What a prediction is.** A prediction is saved before any label is looked at. It uses a
-frozen strategy (detector, threshold percentile, alert rule, data layout) at an exact
-version. The first 45% of a series is used to fit the model and to set the threshold, so a
-prediction covers only the last 55%.
+saved strategy recipe (detector, threshold percentile, alert rule, data layout) at an exact
+version. The first 30% of a series is used to fit the model, the next 15% to set the threshold,
+and only the last 55% is scored. This adapts a detector to that series; it is not a globally
+transferred fitted model.
 
 **Not validated by default.** A prediction has no accuracy. The page says "Not validated"
 until labels are attached afterwards as a separate evaluation. If no labels exist, the
@@ -301,12 +324,14 @@ shown as 0 when they were not measured.
 Nothing is re-run. The record keeps the label source and a hash of the labels. New labels create
 a new evaluation; old ones are never changed.
 
-**Feedback.** Admitting an evaluated series into learning is an explicit, recorded decision
-(who, why, which labels, which strategy). Unlabelled data, protected series (the NAB-10 final
-test and the already-used holdout) and a changed strategy are rejected, and the rejection is
-saved too. An accepted decision starts a NEW learning run; it never edits the old strategy.
+**Feedback.** The feedback decision and apply-to-learning path exist in Python services. An
+explicit decision records actor, reason, label hash, strategy, and eligibility checks.
+Unlabelled data, protected series (the NAB-10 final test and consumed holdout), or a changed
+strategy cannot be accepted. An accepted decision starts a NEW learning run; it never edits
+the old strategy. Feedback controls are not yet exposed in the Predictions page.
 
-**Versions.** Every learning version records its parent, its training chunks, the feedback
-it came from and a hash of its model files. A version is promoted only with evidence measured
-on chunks that were not used to train it. Rollback only moves the active pointer back to an
-earlier champion; nothing is deleted and the history is kept.
+**Versions.** New learning versions record their parent, training chunks, feedback provenance,
+and hashes of model files. Promotion requires passing evidence measured on chunks not used to
+train that version. Rollback only moves the active pointer back to an earlier champion; nothing
+is deleted and the active-history log is kept. Older versions without hashes remain historical
+and cannot be promoted or rolled back.

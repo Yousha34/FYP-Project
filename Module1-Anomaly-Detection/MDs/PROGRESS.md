@@ -1,22 +1,29 @@
 # PROGRESS.md: Module 01 build status
 
-Spec: `MODULE1_BUILD.md` (task definitions T00-T23). Rules: `CLAUDE.md`.
-Yeh file **handoff** ke liye hai: kisi bhi AI ko `MODULE1_BUILD.md` + `PROGRESS.md` dein, wo samajh jayega ke kahan tak kaam hua.
+Historical log: task IDs T00-T23 and D1-D12 refer to earlier planning work. Current handoff
+sources are `Project Blueprint.md`, `PROJECT_VISION_BLUEPRINT.md`, `implementation.md`, and
+`ISSUES.md`; use source/tests for current behavior.
 
 **Update rule:** jab koi task complete ho (tests pass + ruff clean + commit), neeche "Done log" mein ek entry **append** karein aur "Current status" badal dein. Purani entries na mitayein. Jo naapa/chalaya nahi gaya, uska number yahan na likhein.
 
+The Done log and milestone checklists below are historical. Their unchecked boxes and interim
+test counts are not the current backlog/status; use **Current status** and **Current follow-up
+candidates** for that.
+
 ---
 
-## Current status
-- **Last completed task:** D12 (Dashboard v2 complete: dynamic data, labels optional, Explore/Compare/Final, Learning, Registry).
-- **Issues log:** `MDs/ISSUES.md`. Coarse-step crash (`min_periods 2 must be ≤ window 1`) fixed; detail wahan Solutions mein.
-- **Next:** P1-T1 (held-out generalization experiment, implementation.md). Live mode baad mein. Git module complete hone par.
-- **Test set:** nab10_v1 ka final test 28 Oct 2026 ko ek baar chala; naye experiments ka final test sirf dashboard se, har ek ke liye ek baar.
+## Current status (verified 2026-11-13)
+- **Core scope:** offline anomaly-detection pipeline, Streamlit dashboard, held-out strategy evidence, Predictions, delayed evaluation, feedback-decision/apply services, lineage and lifecycle tests are implemented.
+- **Latest validation:** `python -m pytest -q` -> **282 passed**; `python -m ruff check .` -> clean.
+- **Remaining user-facing gap:** feedback eligibility/decision/apply is implemented in services and tests, but no feedback controls are exposed on the Predictions dashboard; accepted feedback runs also do not automatically publish a new Predictions strategy.
+- **Issues and limitations:** see `MDs/ISSUES.md`; off-grid rows are dropped (not snapped), interval-sensitive alert behavior is open, and the split_v2 holdout has been consumed.
+- **Final-test policy:** `nab10_v1` final test ran once on 2026-10-28. Each new final experiment remains tune -> freeze -> one guarded test.
 
-## Environment
+## Environment and repository layout
 
 - Windows, VS Code, PowerShell, Python 3.12.10, venv `.venv`
-- Repo: `fyp-anomaly` (Desktop par), git par abhi kaam nahi hua (module ke baad karenge)
+- Git root: `FYP-Project`; application and its `MDs/` folder are under `Module1-Anomaly-Detection/`.
+- The working tree has an untracked `Module1-Anomaly-Detection/run.bat`; it is user-owned and was not changed during documentation work.
 - NAB clone: `data/raw/NAB`, commit `ea702d75cc2258d9d7dd35ca8e5e2539d71f3140` (git mein nahi jata)
 - Data format (verify ho chuka): CSV columns `timestamp,value`, format `YYYY-MM-DD HH:MM:SS`; labels `data/raw/NAB/labels/combined_windows.json` = `{"folder/file.csv": [[start, end], ...]}`, kuch series ki list khali `[]`
 
@@ -26,9 +33,9 @@ Yeh file **handoff** ke liye hai: kisi bhi AI ko `MODULE1_BUILD.md` + `PROGRESS.
     pytest -q
     ruff check .
 
-Dashboard pages: Data (choose or upload a series), Explore (one model vs real anomalies),
-Compare (all models), Final (tune, freeze, run the test ONCE), Learning (rounds with
-champion/challenger), Registry (what was saved).
+Dashboard pages: Data, Explore, Compare, Predictions (label-blind prediction then separate
+evaluation), Final (tune, freeze, run the test ONCE), Learning (rounds with
+champion/challenger), Registry (what was saved). Feedback service controls are not yet in UI.
 
 The first NAB experiment (`nab10_v1`) was made with the command-line scripts
 (`src/experiments/tune.py`, `run_all.py`, `final_test.py --final`). It is complete and locked:
@@ -88,7 +95,7 @@ do not re-run those scripts. New experiments are created from the Final page.
 - [x] Preprocessing, split, events, z-score ke tests pass
 - [x] Notebook mein plot aur validation metrics
 - [x] `selected_series.yaml` final
-- [ ] README Design decisions (confirm)
+- [ ] README Design decisions (confirm; historical checklist only—no application-root README is present in the current snapshot)
 - [ ] Sab kuch Git mein committed aur merged (confirm)
 
 ### T11 Features: done
@@ -430,6 +437,11 @@ Teeno tests pass: boundary-alert aur interval-aware masle asli hain (ab chala ka
 - python -m pytest <282> passed, ruff clean; browser walkthrough: <haan>.
 - implementation.md: P6-T1 COMPLETED. **12 of 12 tasks complete.**
 
+### Documentation synchronization and current verification: done (13 Nov 2026)
+- Reconciled all six `MDs/` files against current source, persisted experiment artifacts, and this progress history.
+- Corrected stale Predictions/feedback roadmap status, dashboard page list, project paths, status claims, and remaining gaps. Historical diary entries above are retained; their test counts are not current suite counts.
+- Verified from `Module1-Anomaly-Detection/`: `python -m pytest -q` -> 282 passed; `python -m ruff check .` -> clean.
+
 
 
 
@@ -454,36 +466,40 @@ Teeno tests pass: boundary-alert aur interval-aware masle asli hain (ab chala ka
 10. Feature and z-score windows are time-based (1 hour, 1 day) and converted to steps from the data interval.
 11. Learning: first 80% of each series only (test never used), 5 chunks, 3 rounds. Round r trains on chunks 1..r, gate chunk r+1, report chunk r+2. A challenger replaces the champion only if its pooled gate F1 is not lower and false alarms/day are at most 10% higher (unlabelled: flagged-rate band 0.1%-3%, marked UNVERIFIED).
 
-## Known limitations (README mein bhi jayengi)
+## Known limitations (current; see also `ISSUES.md`)
 
-- Val mein sirf 6 windows: tuning (T17) noisy hogi, grid chhota rakhna.
-- Test mein 9 windows, aur kuch series mein test window nahi (per-series table mein "n/a"); asal nateeja pooled hoga. Ek window ka farq F1 bohat hila sakta hai.
-- NAB benchmark data hai, live server se alag ho sakta hai; offline evaluation hai.
-- Learning history: each round is reported on a different chunk, so changes are a trend, not proof. Gate and its threshold use the same chunk (the report chunk is separate). With only 1-3 windows per NAB series, many chunks have no real window.
-- Uploaded data: labels are only as good as what the user provides; without labels only alert counts are available.
+- The frozen NAB-10 test contains only 9 windows; the independent split_v2 holdout has also been consumed. Treat small-sample metrics as noisy, not as proof of deployment performance.
+- NAB is a benchmark, not live server data; this application is offline.
+- Learning rounds report on different chunks, so their history is descriptive, not a controlled trend. Gate and threshold share a chunk; report is on a separate chunk.
+- Uploaded labels depend on user-provided ground truth; without labels only detector-output counts/rates are valid.
+- Prediction/feedback workflow has service support, but feedback controls are not yet present in the dashboard and no new strategy is automatically published.
 
-## Open items
+## Current follow-up candidates
 
-- [ ] `Requirements.txt` -> `requirements.txt` rename confirm.
-- [ ] GitHub push aur T05 PR merge confirm.
-- [ ] README "Design decisions" section (T07 ke faislay) abhi likhna baqi.
-- [ ] Git: abhi tak koi commit/push nahi hua (faisla: Module 1 mukammal hone par ek saath). `Requirements.txt` ka case-fix us waqt `git mv` se.
-- [ ] T17 run poori karna, `chosen_config.yaml` ka hash note karna.
-- [ ] `FINAL_TEST_DONE` guard aur `chosen_config.yaml` ki maujoodgi ka check `final_test.py` mein (T20).
-- [ ] `final_test.py` mein check: `chosen_config.yaml` maujood ho aur `FINAL_TEST_DONE` na ho.
+- [ ] Predictions page par feedback eligibility, accept/reject aur apply-to-learning controls add karein; explicit confirmation/provenance dikhayein.
+- [ ] Accepted feedback learning run se compatible, evidence-backed strategy recipe publish karne ka separate guarded workflow design karein. Abhi learning versions aur prediction strategies alag registries hain.
+- [ ] Naye, untouched held-out data par strategy/policy evaluate karein; `split_v2` holdout dobara use na karein.
+- [ ] Off-grid snapping ko optional, measured tolerance ke saath consider karein; current default behavior aur frozen benchmark results ko na badlein.
+- [ ] Alert `k/n`, cooldown aur severity ko non-5-minute intervals par consistent banane ka design/test karein.
+- [ ] Predictions evaluation UI mein mean/median delay label ko underlying median calculation ke saath align karein.
+- [ ] Git/remote/PR status ko task ka hissa samajh kar verify karein; documentation updates se commit/push assume na karein.
 
 ---
 
 ### GUIDE.md: done
 - Aam insaan ke liye guide (structure, file locations, setup/run, dashboard use, pipeline flow, Table A, troubleshooting, glossary).
 
-## Handoff notes for another AI
+## Handoff notes
 
-1. Pehle `MODULE1_BUILD.md` ke honesty rules aur section 9 (`CLAUDE.md` content) parhein.
-2. Scope: sirf offline core, NAB dataset. Live mode, Prometheus, scheduler, Telegram, LLM, Autoencoder/LSTM abhi out of scope.
-3. User ka style: Roman Urdu + English, practical step-by-step, complete ready-to-paste code, kam tokens (jab kehein to files na banayein, code chat mein dein).
-4. Har task: tests saath likhein, `pytest` aur `ruff check .` chalayein, phir hi "done" kahein. Jo nahi hua wo saaf batayein.
-5. Test set sirf T20 ke `final_test.py --final` mein, ek baar.
+1. Read `Project Blueprint.md`, `PROJECT_VISION_BLUEPRINT.md`, `implementation.md`, and
+   `ISSUES.md`, then inspect the relevant code/tests.
+2. Preserve the final-test and consumed-holdout artifacts; never rerun them as documentation
+   checks.
+3. Use current code/tests over old diary entries. The dated Done log is historical and includes
+   interim/placeholder test counts.
+4. Run checks from `Module1-Anomaly-Detection/`; record only test/lint outcomes actually run.
+5. Keep live monitoring, notifications, and hosted serving out of scope unless requirements are
+   explicitly added.
 
 ---
 
