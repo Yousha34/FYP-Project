@@ -1,0 +1,2 @@
+policy,model,real_ok,no_tweets_ok,verdict,f1_real,base_f1_real,fa_real,base_fa_real
+A,iforest,False,False,not supported,0.14903651798948928,0.3931523022432113,4.482999128160419,1.1089799476896252

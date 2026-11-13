@@ -1,0 +1,12 @@
+{
+  "exp_id": "nab_59a6b157_20261112_000422",
+  "dataset_id": "nab",
+  "root": "data\\raw\\NAB",
+  "series": [
+    "realKnownCause/machine_temperature_system_failure.csv"
+  ],
+  "series_hash": "59a6b157",
+  "created": "2026-11-12T00:04:22.339812",
+  "config_sha256": "def793a6410f51c07010575ce8141daa86445e0f346469255afd428130ff06d9",
+  "frozen_at": "2026-11-12T00:07:47.347300"
+}

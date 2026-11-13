@@ -1,0 +1,9 @@
+{
+  "done_at": "2026-11-10T10:57:00.230193",
+  "results_dir": "experiments\\generalization\\split_v2\\holdout_20261110_105700",
+  "split_sha256": "8b4b3b81217f31074921fbe49c0d7d9ff969c7bba135fdb81ed2b07fed0aea58",
+  "models": [
+    "zscore",
+    "iforest"
+  ]
+}

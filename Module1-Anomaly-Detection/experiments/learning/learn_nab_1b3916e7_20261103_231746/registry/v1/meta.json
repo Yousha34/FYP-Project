@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "round": 1,
+  "model": "iforest",
+  "params": {
+    "n_estimators": 400
+  },
+  "pct": 99.9,
+  "trained_on_chunks": "C1-C1",
+  "n_train_rows": {
+    "realAWSCloudwatch/ec2_cpu_utilization_fe7f93.csv": 501,
+    "realAWSCloudwatch/ec2_disk_write_bytes_c0d644.csv": 501,
+    "realAWSCloudwatch/rds_cpu_utilization_cc0c53.csv": 501
+  },
+  "decision": "initial",
+  "reason": "first model becomes the champion (no gate in round 1)",
+  "became_champion": true,
+  "series": [
+    "realAWSCloudwatch/ec2_cpu_utilization_fe7f93.csv",
+    "realAWSCloudwatch/ec2_disk_write_bytes_c0d644.csv",
+    "realAWSCloudwatch/rds_cpu_utilization_cc0c53.csv"
+  ]
+}

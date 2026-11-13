@@ -1,0 +1,27 @@
+policy,model,series,category,threshold,n_windows,n_detected,n_alerts,n_true_alerts,n_false_alarms,days,precision,recall,f1,false_alarms_per_day,delay_minutes,n_boundary,delays
+A,zscore,artificialWithAnomaly/art_daily_jumpsdown.csv,artificialWithAnomaly,1.5607098450270918,1,0,33,0,33,7.697916666666667,0.0,0.0,0.0,4.286874154262517,,0,[]
+A,zscore,artificialWithAnomaly/art_daily_jumpsup.csv,artificialWithAnomaly,1.5505487120406538,1,1,35,31,4,7.697916666666667,0.8857142857142857,1.0,0.9393939393939393,0.5196211096075778,100.0,0,[100.0]
+A,zscore,artificialWithAnomaly/art_load_balancer_spikes.csv,artificialWithAnomaly,1.6997055779766648,1,1,26,25,1,7.697916666666667,0.9615384615384616,1.0,0.9803921568627451,0.12990527740189445,595.0,0,[595.0]
+A,zscore,realAWSCloudwatch/ec2_cpu_utilization_53ea38.csv,realAWSCloudwatch,2.1469937677573703,1,0,0,0,0,7.697916666666667,,0.0,,0.0,,0,[]
+A,zscore,realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv,realAWSCloudwatch,1.8134045343861158,1,1,2,2,0,7.697916666666667,1.0,1.0,1.0,0.0,690.0,0,[690.0]
+A,zscore,realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv,realAWSCloudwatch,4.535425568990448,0,0,0,0,0,7.701388888888889,,,,0.0,,1,[]
+A,zscore,realAWSCloudwatch/grok_asg_anomaly.csv,realAWSCloudwatch,1.967988039909819,1,1,28,21,7,8.822916666666666,0.75,1.0,0.8571428571428571,0.7933884297520661,385.0,0,[385.0]
+A,zscore,realAWSCloudwatch/rds_cpu_utilization_e47b3b.csv,realAWSCloudwatch,1.9709011601391895,1,1,40,18,22,7.697916666666667,0.45,1.0,0.6206896551724138,2.8579161028416777,510.0,0,[510.0]
+A,zscore,realTweets/Twitter_volume_AAPL.csv,realTweets,2.009207326433897,1,1,49,7,42,30.368055555555557,0.14285714285714285,1.0,0.25,1.3830322433112279,180.0,0,[180.0]
+A,zscore,realTweets/Twitter_volume_AMZN.csv,realTweets,2.1825573444342226,2,2,56,9,47,30.23263888888889,0.16071428571428573,1.0,0.27692307692307694,1.554611232341794,632.5,0,"[670.0, 595.0]"
+A,zscore,realTweets/Twitter_volume_CRM.csv,realTweets,2.776676574736749,1,1,26,8,18,30.368055555555557,0.3076923076923077,1.0,0.47058823529411764,0.5927281042762406,1025.0,0,[1025.0]
+A,zscore,realTweets/Twitter_volume_PFE.csv,realTweets,2.8874678395855504,1,0,16,0,16,30.28125,0.0,0.0,0.0,0.5283797729618163,,0,[]
+A,zscore,realTweets/Twitter_volume_UPS.csv,realTweets,2.1529976927910273,2,2,69,9,60,30.29861111111111,0.13043478260869565,1.0,0.23076923076923078,1.9802887921155168,590.0,0,"[750.0, 430.0]"
+A,iforest,artificialWithAnomaly/art_daily_jumpsdown.csv,artificialWithAnomaly,0.6390936989043873,1,0,12,0,12,7.697916666666667,0.0,0.0,0.0,1.5588633288227334,,0,[]
+A,iforest,artificialWithAnomaly/art_daily_jumpsup.csv,artificialWithAnomaly,0.6506591077231455,1,0,2,0,2,7.697916666666667,0.0,0.0,0.0,0.2598105548037889,,0,[]
+A,iforest,artificialWithAnomaly/art_load_balancer_spikes.csv,artificialWithAnomaly,0.6882838815540537,1,1,27,25,2,7.697916666666667,0.9259259259259259,1.0,0.9615384615384615,0.2598105548037889,755.0,0,[755.0]
+A,iforest,realAWSCloudwatch/ec2_cpu_utilization_53ea38.csv,realAWSCloudwatch,0.6378638693373432,1,1,5,5,0,7.697916666666667,1.0,1.0,1.0,0.0,580.0,0,[580.0]
+A,iforest,realAWSCloudwatch/ec2_cpu_utilization_5f5533.csv,realAWSCloudwatch,0.6510859168204335,1,0,253,0,253,7.697916666666667,0.0,0.0,0.0,32.8660351826793,,0,[]
+A,iforest,realAWSCloudwatch/ec2_cpu_utilization_825cc2.csv,realAWSCloudwatch,0.7017675050354737,0,0,0,0,0,7.701388888888889,,,,0.0,,1,[]
+A,iforest,realAWSCloudwatch/grok_asg_anomaly.csv,realAWSCloudwatch,0.6175946570224392,1,1,294,26,268,8.822916666666666,0.08843537414965986,1.0,0.16249999999999998,30.375442739079105,390.0,0,[390.0]
+A,iforest,realAWSCloudwatch/rds_cpu_utilization_e47b3b.csv,realAWSCloudwatch,0.6540511680460614,1,1,365,33,332,7.697916666666667,0.09041095890410959,1.0,0.16582914572864324,43.12855209742896,510.0,0,[510.0]
+A,iforest,realTweets/Twitter_volume_AAPL.csv,realTweets,0.784668305805487,1,0,2,0,2,30.368055555555557,0.0,0.0,0.0,0.06585867825291561,,0,[]
+A,iforest,realTweets/Twitter_volume_AMZN.csv,realTweets,0.638880931277932,2,1,2,2,0,30.23263888888889,1.0,0.5,0.6666666666666666,0.0,950.0,0,[950.0]
+A,iforest,realTweets/Twitter_volume_CRM.csv,realTweets,0.7219228186407673,1,1,10,10,0,30.368055555555557,1.0,1.0,1.0,0.0,1295.0,0,[1295.0]
+A,iforest,realTweets/Twitter_volume_PFE.csv,realTweets,0.6773017218336105,1,0,0,0,0,30.28125,,0.0,,0.0,,0,[]
+A,iforest,realTweets/Twitter_volume_UPS.csv,realTweets,0.6907927974890662,2,2,5,3,2,30.29861111111111,0.6,1.0,0.7499999999999999,0.06600962640385057,627.5,0,"[810.0, 445.0]"

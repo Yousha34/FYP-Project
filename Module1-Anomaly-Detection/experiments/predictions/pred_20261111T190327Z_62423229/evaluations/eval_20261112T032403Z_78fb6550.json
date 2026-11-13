@@ -1,0 +1,32 @@
+{
+  "evaluation_id": "eval_20261112T032403Z_78fb6550",
+  "prediction_id": "pred_20261111T190327Z_62423229",
+  "label_source": "nab_combined_windows",
+  "labels_sha256": "102dad362788e1baa0e454a8943f4d7b5d413a3f330f60912ff20764d1f5fe60",
+  "labelled": true,
+  "evaluated_at": "2026-11-12T03:24:03.887084+00:00",
+  "metrics": {
+    "n_windows": 2,
+    "n_detected": 1,
+    "n_alerts": 154,
+    "n_true_alerts": 152,
+    "n_false_alarms": 2,
+    "days": 43.31597222222222,
+    "precision": 0.987012987012987,
+    "recall": 0.5,
+    "f1": 0.6637554585152838,
+    "false_alarms_per_day": 0.04617234468937876,
+    "delay_minutes": 495.0,
+    "delays_minutes": [
+      495.0
+    ],
+    "n_boundary": 0,
+    "n_alerts_excluded": 0,
+    "n_windows_outside": 2
+  },
+  "tables": [
+    "false_alarms",
+    "window_table"
+  ],
+  "schema_version": 1
+}

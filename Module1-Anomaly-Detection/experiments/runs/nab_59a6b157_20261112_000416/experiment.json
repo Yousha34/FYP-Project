@@ -1,0 +1,10 @@
+{
+  "exp_id": "nab_59a6b157_20261112_000416",
+  "dataset_id": "nab",
+  "root": "data\\raw\\NAB",
+  "series": [
+    "realKnownCause/machine_temperature_system_failure.csv"
+  ],
+  "series_hash": "59a6b157",
+  "created": "2026-11-12T00:04:16.340408"
+}
